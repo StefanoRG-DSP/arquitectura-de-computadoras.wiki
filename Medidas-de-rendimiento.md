@@ -29,16 +29,21 @@ Más adelante, se mencionarán las limitaciones de reducir el cálculo a solo es
 # Millions of instructions per second (MIPS)
 
 Es otro indicador para evaluar el rendimiento del procesador. Esta basado en la cantidad de instrucciones ejecutadas en un segundo. La fórmula es la siguiente:
+
 $$
 MIPS = \frac{I_t}{T \cdot 10^6} = \frac{f}{CPI_p \cdot 10^6}
 $$
+
 Donde $I_t$ es el total de instrucciones, $T$ el tiempo de ejecución, $f$ la velocidad del procesador (Hz) y $CPI_p$ el CPI promedio.
 
 #  Floating Point Operations Per Second (FLOPS)
 Es la métrica que permite evaluar la capacidad del procesador para ejecutar operaciones en punto flotante en un segundo.
+
 $$
 FLOPS = \frac{N_{FP}}{T}
 $$
+
+
 En donde, $N_{FP}$ es la cantidad de operaciones (instrucciones) en punto flotante y $T$ es el tiempo de ejecución. Actualmente, se suele hablar de GFLOPS o de TFLOPS. Esto debido a que los procesadores actuales ejecutan muchas operaciones por segundo.
 
 # Ejercicios de aplicación
