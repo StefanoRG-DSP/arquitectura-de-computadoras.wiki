@@ -94,30 +94,25 @@ done:
 
 Código en C que calcula el producto interno de dos vectores con una función propia. El programa principal llama a la función hecha en ensamblador y a la función hecha en C. También imprime el tiempo en nanosegundos que toma cada función, y el error relativo del resultado en ensamblador considerando como referencia el valor calculado en C. 
 
-```c
-#include <stdio.h>
-#include <stdlib.h>
-#include <math.h>
-#include <time.h>
+```cpp
+#include <iostream>
+#include <cstdlib>
+#include <cmath>
+#include <ctime>
 
-extern void asmFloatInnerProd(float *v1, float *v2, int N, float *ip);
+extern "C" void asmFloatInnerProd(float *v1, float *v2, int N, float *ip);
 void initVector(float *v, int N);
 void cFloatInnerProd(float *v1, float *v2, int N, float *ip);
 float calcRelErr(float ref, float cal);
 
 int main()
 {
-    // semilla para los números aleatorios
     srandom(time(NULL));
 
-    float *v1, *v2, ipC, ipAsm;
     int N = 1024;
-
-    v1 = malloc(N * sizeof(float));
-
-    v2 = malloc(N * sizeof(float));
-
-    int i = 0;
+    float *v1 = new float[N];
+    float *v2 = new float[N];
+    float ipC, ipAsm;
 
     initVector(v1, N);
     initVector(v2, N);
@@ -129,52 +124,42 @@ int main()
     cFloatInnerProd(v1, v2, N, &ipC);
     clock_gettime(CLOCK_REALTIME, &tf);
     elapsed = (tf.tv_sec - ti.tv_sec) * 1e9 + (tf.tv_nsec - ti.tv_nsec);
-    printf("el tiempo en nanosegundos que toma la función en C es %lf\n", elapsed);
+    std::cout << "el tiempo en nanosegundos que toma la función en C++ es " << elapsed << "\n";
 
     clock_gettime(CLOCK_REALTIME, &ti);
     asmFloatInnerProd(v1, v2, N, &ipAsm);
     clock_gettime(CLOCK_REALTIME, &tf);
     elapsed = (tf.tv_sec - ti.tv_sec) * 1e9 + (tf.tv_nsec - ti.tv_nsec);
-    printf("el tiempo en nanosegundos que toma la función en ASM es %lf\n", elapsed);
+    std::cout << "el tiempo en nanosegundos que toma la función en ASM es " << elapsed << "\n";
 
     float relerr = calcRelErr(ipC, ipAsm);
+    std::cout << "el error relativo es " << relerr << "\n";
 
-    printf("el error relativo es %f\n", relerr);
-
-    free(v1);
-
-    free(v2);
+    delete[] v1;
+    delete[] v2;
 
     return 0;
-};
+}
 
 void initVector(float *v, int N)
 {
     for (int i = 0; i < N; i++)
     {
         float e = random() % 255;
-        v[i] = (sinf(e) + cosf(e));
+        v[i] = sinf(e) + cosf(e);
     }
 }
 
 void cFloatInnerProd(float *v1, float *v2, int N, float *ip)
 {
-    int i = 0;
     float sum = 0;
-    for (i = 0; i < N; i++)
+    for (int i = 0; i < N; i++)
     {
         sum += v1[i] * v2[i];
     }
     ip[0] = sum;
 }
 
-// error relativo de escalares:
-// la idea es
-// calcular el valor absoluto de la diferencia de las entradas
-// calcular el valor absoluto de la referencia
-// y dividir el primer valor entre el segundo
-// a ese resultado se le llama el error relativo de cal respecto de ref
-// mientras menor sea el resultado, mejor
 float calcRelErr(float ref, float cal)
 {
     return fabsf(ref - cal) / fabsf(ref);
@@ -185,7 +170,7 @@ Para crear el ejecutable:
 
 ```shell
 nasm -f elf64 asmFloatInnerProd.asm -o asmFloatInnerProd.o
-gcc asmFloatInnerProd.o floatInnerProd.c -o floatInnerProd -lm
+g++ asmFloatInnerProd.o floatInnerProd.cpp -o floatInnerProd -lm
 ```
 
 Para probar el programa:
@@ -220,51 +205,49 @@ done:
 	ret
 ```
 
-Código en C para realizar las comparaciones necesarias.
+Código en C++ para realizar las comparaciones necesarias.
 
-```c
-#include <stdio.h>
-#include <stdlib.h>
-#include <math.h>
+```cpp
+#include <iostream>
+#include <cstdlib>
+#include <cmath>
 
-extern void asmFloatNormTwo(float *v1, int N, float *n2);
+extern "C" void asmFloatNormTwo(float *v1, int N, float *n2);
 void cFloatNormTwo(float *v1, int N, float *n2);
 
-int main() {
+int main()
+{
+    int N = 1024;
+    float *v1 = new float[N];
+    float n2C, n2Asm;
 
-	float *v1, n2C, n2Asm;
-	int N = 1024;
+    for (int i = 0; i < N; i++)
+    {
+        v1[i] = (float)i;
+    }
 
-	v1 = malloc(N * sizeof(float));
+    cFloatNormTwo(v1, N, &n2C);
+    asmFloatNormTwo(v1, N, &n2Asm);
 
-	int i = 0;
+    std::cout << n2C << "\n" << n2Asm << "\n";
 
-	for(i = 0; i < N; i++){
-		v1[i] = (float)i;
-	}
+    delete[] v1;
 
-	cFloatNormTwo(v1, N, &n2C);
-	
-	asmFloatNormTwo(v1, N, &n2Asm);
+    return 0;
+}
 
-	printf("%f\n%f\n",n2C,n2Asm);
-
-        free(v1);
-
-	return 0;
-};
-
-void cFloatNormTwo(float *v1, int N, float *n2) {
-	int i = 0;
-	float sum = 0;
-	for(i = 0; i < N; i++) {
-		sum += v1[i] * v1[i];
-	}
-	n2[0] = sqrtf(sum);
+void cFloatNormTwo(float *v1, int N, float *n2)
+{
+    float sum = 0;
+    for (int i = 0; i < N; i++)
+    {
+        sum += v1[i] * v1[i];
+    }
+    n2[0] = sqrtf(sum);
 }
 ```
 
-El ejecutable se puede crear con comandos similares a los del ejemplo anterior, solo tendría que usar los nombres correspondientes a los archivos del ejemplo. Como ejercicio, se le sugiere calcular el error relativo de los resultados obtenidos en C y ensamblador, hacer que el vector inicie con valores aleatorios entre -1.0 y 1.0 aprox, y que mostrar los tiempos de ejecución en microsegundos, así como el error calculado. 
+El ejecutable se puede crear con comandos similares a los del ejemplo anterior, solo tendría que usar los nombres correspondientes a los archivos del ejemplo. Como ejercicio, se le sugiere calcular el error relativo de los resultados obtenidos en C++ y ensamblador, hacer que el vector inicie con valores aleatorios entre -1.0 y 1.0 aprox, y que mostrar los tiempos de ejecución en microsegundos, así como el error calculado. 
 
 # Ejercicios
 A continuación, se le invita a resolver la siguiente lista de ejercicios.
@@ -283,11 +266,19 @@ La fórmula mostrada se simplifica bastante si uno ya conoce la raíz cuadrada d
 Una forma de garantizar llegar al resultado es partiendo de que 𝐺𝑢𝑒𝑠𝑠 y 𝑛 = 1.0 luego verificar si |𝐺𝑢𝑒𝑠𝑠_{𝑛}-𝐺𝑢𝑒𝑠𝑠_{𝑛+1}| < 𝑝𝑟𝑒𝑐𝑖𝑠𝑖ó𝑛. De no cumplirse lo anterior, se actualizará 𝐺𝑢𝑒𝑠𝑠_{n+1} = 𝐺𝑢𝑒𝑠𝑠_{n}.
 
 Por ejemplo, calcular la raíz cuadrada de 15 con una precisión de 0.15, seguiría los siguientes pasos
-![image](https://github.com/stefano-sosac/arquitectura-de-computadoras/assets/25858803/63d2cd9a-54b3-41f1-8c9a-4ec7f4c6d4b8)
+$$
 
-Se le solicita realizar un programa en C y una función en lenguaje ensamblador de 64 bits que permita obtener la raiz cuadrada de cualquier número con una precisión dada. Tenga en cuenta las siguientes consideraciones:
+\begin{align*}
+\text{Guess}_{n+1} &= \frac{1}{2}\left(1.0 + \frac{15}{1.0}\right) = 8.0, & |1.0 - 8.0| &> 0.15 \rightarrow \text{Guess}_{n} = 8.0 \\[6pt]
+\text{Guess}_{n+1} &= \frac{1}{2}\left(8.0 + \frac{15}{8.0}\right) = 4.93, & |8.0 - 4.93| &> 0.15 \rightarrow \text{Guess}_{n} = 4.93 \\[6pt]
+\text{Guess}_{n+1} &= \frac{1}{2}\left(4.93 + \frac{15}{4.93}\right) = 3.98, & |4.93 - 3.98| &> 0.15 \rightarrow \text{Guess}_{n} = 3.98 \\[6pt]
+\text{Guess}_{n+1} &= \frac{1}{2}\left(3.98 + \frac{15}{3.98}\right) = 3.87, & |3.98 - 3.87| &> 0.15 \rightarrow \text{Raiz} = 3.87
+\end{align*}
 
-* El número 𝑥 (no entero) y la precisión serán predefinidos en el código en C; es decir, serán los argumentos de sus funciones.
+$$
+Se le solicita realizar un programa en C++ y una función en lenguaje ensamblador de 64 bits que permita obtener la raiz cuadrada de cualquier número con una precisión dada. Tenga en cuenta las siguientes consideraciones:
+
+* El número 𝑥 (no entero) y la precisión serán predefinidos en el código en C++; es decir, serán los argumentos de sus funciones.
 * Necesariamente deberá utilizar el Método de Newton.
 * Puede utilizar alguna función que calcule el valor de la raíz cuadrada para verificar el resultado.
 
@@ -295,11 +286,11 @@ Se le pide:
 
 a) Implementar la función en ASM que permita calcular la raíz cuadrada por el Método de Newton. 
 
-b) Implementar la función en C que permita calcular la raíz cuadrada por el método de Newton. 
+b) Implementar la función en C++ que permita calcular la raíz cuadrada por el método de Newton. 
 
 c) Mostrar para los números 2000 y 15000 con una precisión de 0.001 
 
-d) Evaluar los tiempos de ejecución de C y ASM
+d) Evaluar los tiempos de ejecución de C++ y ASM
 
 ## Ejercicio 2
 Se tiene la siguiente ecuación:
@@ -311,11 +302,11 @@ $$
 
 La cual es una productoria en donde N, a y b ∈ $\mathbf{N}$. Además, se sabe que N es un número que como máximo debe ser 4 294 967 295, y que a y b serán restringidos a valores menores que 8 (podrían ser tan grandes como N, pero serán restringidos a un máximo de 8).
 
-Se le pide realizar un análisis comparativo entre funciones de C y ASM que implementen la ecuación presentada.
+Se le pide realizar un análisis comparativo entre funciones de C++ y ASM que implementen la ecuación presentada.
 
-a) Implementar la ecuación en C sin hacer uso de pow
+a) Implementar la ecuación en C++ sin hacer uso de pow
 
-b) Implementar la ecuación en C haciendo uso de la función pow
+b) Implementar la ecuación en C+ haciendo uso de la función pow
 
 c) Implementar la ecuación en ASM
 

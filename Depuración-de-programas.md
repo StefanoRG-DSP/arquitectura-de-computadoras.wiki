@@ -31,7 +31,7 @@ sudo apt update
 sudo apt install gdb
 ```
 
-Se empleará GDB para realizar seguimiento de las variables locales, registros, y posiciones de memoria de interés de un programa en lenguaje ensamblador y C. [↑](#contenido)
+Se empleará GDB para realizar seguimiento de las variables locales, registros, y posiciones de memoria de interés de un programa en lenguaje ensamblador y C++. [↑](#contenido)
 
 # Primeros pasos con GDB
 
@@ -508,40 +508,34 @@ incdouble:
 ```
 El código C incrementará los elementos de un vector de _doubles_ en una unidad llamando a ese código en ensamblador.
 
-```c
-// la funcion main llama a genvector
-// la funcion genvector llama a incdouble
+```c++
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
 
-#include <math.h>
-#include <stdio.h>
-#include <stdlib.h>
+extern "C" double incdouble(double d);
 
-extern double incdouble(double d);
-
-void genvector(double *v, int size){
-	for(int i = 0; i < size; i++){
-                v[i] = 0.0;
-		v[i] = incdouble(v[i]);
-	}
+void genvector(double* v, int size) {
+    for (int i = 0; i < size; i++) {
+        v[i] = 0.0;
+        v[i] = incdouble(v[i]);
+    }
 }
 
+int main(int argc, char** argv) {
+    if (argc != 2) {
+        std::cerr << "usage: ./funcs <numero_entero>\n";
+        return 1;
+    }
 
-int main(int argc, char** argv){
+    int size = std::atoi(argv[1]);
 
-	int size = 0;
-	if (argc != 2) {
-		printf("usage: ./funcs <numero_entero>\n");
-	}
-	else {
-		size = atoi(argv[1]);
-	}	
+    double* v = new double[size];
 
-	double *v;
-	v = (double *)malloc(sizeof(double)*size);
+    genvector(v, size);
 
-	genvector(v,size);	
-
-	return 0;
+    delete[] v;
+    return 0;
 }
 ```
 
@@ -549,7 +543,7 @@ Para crear el ejecutable:
 
 ```shell
 nasm -g -f elf64 incdouble.asm -o incdouble.o
-gcc -g incdouble.o funcs.c -o funcs -lm
+g++ -g incdouble.o funcs.cpp -o funcs -lm
 ```
 
 Luego de crear el ejecutable, ingrese a GDB y cargue el ejecutable:
@@ -614,12 +608,14 @@ Con un resultado parecido a esto:
 
 ```shell
 $1 = {
-  v4_float = {0, 0, 0, 0}, 
-  v2_double = {0, 0}, 
-  v16_int8 = {0 <repeats 16 times>}, 
-  v8_int16 = {0, 0, 0, 0, 0, 0, 0, 0}, 
-  v4_int32 = {0, 0, 0, 0}, 
-  v2_int64 = {0, 0}, 
+  v8_bfloat16 = {0, 0, 0, 0, 0, 0, 0, 0},
+  v8_half = {0, 0, 0, 0, 0, 0, 0, 0},
+  v4_float = {0, 0, 0, 0},
+  v2_double = {0, 0},
+  v16_int8 = {0 <repeats 16 times>},
+  v8_int16 = {0, 0, 0, 0, 0, 0, 0, 0},
+  v4_int32 = {0, 0, 0, 0},
+  v2_int64 = {0, 0},
   uint128 = 0
 }
 ```
@@ -734,27 +730,21 @@ Se le deja a usted como ejercicio ejecutar el _script_ y observar los resultados
 
 Se implementará un _script_ para un código que imprime `hello world` la cantidad de veces que indica el argumento que se pase al programa, en caso no se pase argumentos se imprimirá la cadena solo dos veces.
 
-```c
-#include <stdio.h>
-#include <stdlib.h>
+```c++
+#include <iostream>
+#include <cstdlib>
 
-int main(int argc, char **argv)
-{
-
+int main(int argc, char **argv) {
     int cont = 0;
-
-    if (argc == 1)
-    {
+    
+    if (argc == 1){
         cont = 2;
-    }
-    else
-    {
-        cont = atoi(argv[1]);
-    }
+    }else{
+        cont = std::atoi(argv[1]);
+    } 
 
-    while (cont > 0)
-    {
-        printf("hello world\n");
+    while (cont > 0) {
+        std::cout << "hello world\n";
         cont--;
     }
 
@@ -788,7 +778,7 @@ file helloworld
 b main
 
 # fijar un breakpoint donde se imprime la cadena de texto
-b 20
+b 14
 
 # hook previo para echo
 define hook-echo
@@ -845,7 +835,7 @@ echo FIN
 Para crear el ejecutable:
 
 ```shell
-gcc -g helloworld.c -o helloworld
+g++ -g helloworld.c -o helloworld
 ```
 
 Para que gdb ejecute el script:
