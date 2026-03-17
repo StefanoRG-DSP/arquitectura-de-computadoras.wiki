@@ -265,8 +265,6 @@ La fórmula mostrada se simplifica bastante si uno ya conoce la raíz cuadrada d
 
 Una forma de garantizar llegar al resultado es partiendo de que 𝐺𝑢𝑒𝑠𝑠 y 𝑛 = 1.0 luego verificar si |𝐺𝑢𝑒𝑠𝑠_{𝑛}-𝐺𝑢𝑒𝑠𝑠_{𝑛+1}| < 𝑝𝑟𝑒𝑐𝑖𝑠𝑖ó𝑛. De no cumplirse lo anterior, se actualizará 𝐺𝑢𝑒𝑠𝑠_{n+1} = 𝐺𝑢𝑒𝑠𝑠_{n}.
 
-Por ejemplo, calcular la raíz cuadrada de 15 con una precisión de 0.15, seguiría los siguientes pasos
-
 Por ejemplo, calcular la raíz cuadrada de 15 con una precisión de 0.15, seguiría los siguientes pasos:
 
 | Cálculo | Condición |

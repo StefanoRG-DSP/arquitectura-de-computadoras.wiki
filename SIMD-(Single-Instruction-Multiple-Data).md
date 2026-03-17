@@ -162,68 +162,50 @@ Para ensamblar:
 nasm -f elf64 asmVecSum.asm -o asmVecSum.o
 ```
 
-Código principal en C que llama a la función en ensamblador:
+Código principal en C++ que llama a la función en ensamblador:
 
 ```c
-#include <stdio.h>
-#include <stdlib.h>
-#include <math.h>
-#include <time.h>
+#include <iostream>
+#include <cstdlib>
+#include <cmath>
 
-void genVectors(float *v, int TAM);
-void cVecSum(float *v, float *u, float *w, int TAM);
-extern void asmVecSum(float *v, float *u, float *w, int TAM);
+extern "C" void asmFloatNormTwo(float *v1, int N, float *n2);
+void cFloatNormTwo(float *v1, int N, float *n2);
 
-int main(){
+int main()
+{
+    int N = 1024;
+    float *v1 = new float[N];
+    float n2C, n2Asm;
 
-	srand(time(NULL));
-	float *v, *u, *wc, *wasm;
-	int N = 16;
-	int REPS = 20, j = 0;
+    for (int i = 0; i < N; i++)
+    {
+        v1[i] = (float)i;
+    }
 
-	posix_memalign((void **)&v, 16, N * sizeof(float));
+    cFloatNormTwo(v1, N, &n2C);
+    asmFloatNormTwo(v1, N, &n2Asm);
 
-	posix_memalign((void **)&u, 16, N * sizeof(float));
+    std::cout << n2C << "\n" << n2Asm << "\n";
 
-	posix_memalign((void **)&wc, 16, N * sizeof(float));
+    delete[] v1;
 
-	posix_memalign((void **)&wasm, 16, N * sizeof(float));
-
-	genVectors(v, N);
-	
-	genVectors(u, N);
-
-	cVecSum(v,u,wc,N);	
-
-	asmVecSum(v,u,wasm,N);
-	
-	for(j = 0; j < N; j++){
-		printf("%f\t%f\n",wc[j],wasm[j]);
-	}	
-
-	return 0;
+    return 0;
 }
 
-void genVectors(float *v, int TAM){
-	int i = 0;
-	float ele = 0.0;
-	for(i = 0; i < TAM; i++){
-		ele = (float)(rand()%100);
-		ele = (sinf(ele) + cosf(ele)) / 1.4142;
-		v[i] = ele;
-	}
-}
-
-void cVecSum(float *v, float *u, float *w, int TAM) {
-	int i = 0;
-	for(i = 0; i < TAM; i++){
-		w[i] = v[i] + u[i];
-	}
+void cFloatNormTwo(float *v1, int N, float *n2)
+{
+    float sum = 0;
+    for (int i = 0; i < N; i++)
+    {
+        sum += v1[i] * v1[i];
+    }
+    n2[0] = sqrtf(sum);
 }
 ```
 
 Para generar el ejecutable:
 
 ```shell
-gcc asmVecsum.o example.c -o example -lm
+g++ asmVecsum.o example.cpp -o example -lm
 ```

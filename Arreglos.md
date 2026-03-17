@@ -10,22 +10,20 @@ Cuando ya se conoce los valores iniciales de un arreglo, la inicialización se r
 ```c
 int arreglo[5] = {100,200,300,400,500};
 ```
-Es posible acceder o asignar cualquier elemento del arreglo a través de indexación. En el caso de C, el primer elemento está indexado en 0.
-```c
+Es posible acceder o asignar cualquier elemento del arreglo a través de indexación. En el caso de C++, el primer elemento está indexado en 0.
+```cpp
 int arreglo[10];
 arreglo[0] = 50; // Asigna el valor 50 al primer elemento del arreglo
 int valor = arreglo[0]; // Lee el valor del primer elemento
 ```
 La utilidad de un arreglo radica en que es posible acceder a todos los elementos de una manera sencilla. Por ejemplo, es posible realizar la impresión de todos los elementos del arreglo a través de un ciclo iterativo:
-```c
+
+```cpp
 int arreglo[5] = {1, 2, 3, 4, 5};
 for (int i = 0; i < 5; i++) {
-    printf("%d\n", arreglo[i]);
+    std::cout << arreglo[i] << std::endl;
 }
-
 ```
-
-
 # Ejercicios
 A continuación, se le invita a resolver la siguiente lista de ejercicios para un manejo apropiado de arreglos.
 ## Ejercicio 1

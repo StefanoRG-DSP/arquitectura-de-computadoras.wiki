@@ -4,26 +4,26 @@ La memoria dinámica se refiere a la asignación de memoria en tiempo de ejecuci
 
 ### Funciones de Manejo de Memoria Dinámica
 
-Las funciones de la biblioteca estándar de C para manejar memoria dinámica incluyen:
+Las funciones de la biblioteca estándar de C++ para manejar memoria dinámica incluyen (donde algunas provienen de C):
 
-- `malloc`: Asigna un bloque de memoria, pero no lo inicializa.
-- `calloc`: Asigna un bloque de memoria para un arreglo y lo inicializa a cero.
-- `realloc`: Cambia el tamaño de un bloque de memoria ya asignado.
-- `free`: Libera un bloque de memoria asignado.
+- `new(C++)`: Asigna un bloque de memoria, pero no lo inicializa.
+- `calloc(C)`: Asigna un bloque de memoria para un arreglo y lo inicializa a cero.
+- `realloc(C)`: Cambia el tamaño de un bloque de memoria ya asignado.
+- `delete(C++)`: Libera un bloque de memoria asignado.
 
 ### Ejemplos de Uso
 
-#### malloc
+#### new
 
 ```c
-#include <stdlib.h>
+#include <iostream>
 
 int main() {
     // Asignar memoria para un arreglo de cuatro enteros
-    int *arr = (int*)malloc(4 * sizeof(int));
+    int *arr = new int[4];
     if (arr != NULL) {
         // Usar la memoria asignada...
-        free(arr); // No olvidar liberar la memoria
+        delete []arr; // No olvidar liberar la memoria
     }
     return 0;
 }
@@ -31,32 +31,34 @@ int main() {
 #### calloc
 
 ```c
-#include <stdlib.h>
+#include <iostream>
+#include <cstdlib>
 
 int main() {
-    // Asignar memoria para un arreglo de cuatro enteros e inicializar a cero
+    // Asignar memoria para un arreglo de cuatro enteros
     int *arr = (int*)calloc(4, sizeof(int));
     if (arr != NULL) {
-        // Usar la memoria asignada...
-        free(arr); // No olvidar liberar la memoria
+        // Usar la memoria...
+        delete []arr; // No olvidar liberar la memoria
     }
     return 0;
 }
+
 ```
 #### realloc
 
 ```c
-
-#include <stdlib.h>
+#include <iostream>
+#include <cstdlib>
 
 int main() {
     // Asignar memoria para un arreglo de dos enteros
-    int *arr = (int*)malloc(2 * sizeof(int));
+    int *arr = new int[2];
     if (arr != NULL) {
         // Cambiar el tamaño del arreglo a cuatro enteros
         arr = (int*)realloc(arr, 4 * sizeof(int));
         // Usar la memoria reasignada...
-        free(arr); // No olvidar liberar la memoria
+        delete[] arr; // No olvidar liberar la memoria
     }
     return 0;
 }

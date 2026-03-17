@@ -15,19 +15,17 @@ int *ptr = arr;
 # Visibilización de direcciones de memoria por punteros
 
 El visualizar las direcciones de memoria a través de punteros es útil ya que permite al programador tener una visión más clara de lo que se está almacenando en la memoria principal. El siguiente ejemplo brinda una alternativa para generar esta visualización:
-```c
-#include <stdio.h>
+```cpp
+#include <iostream>
 
 int main() {
     int arr[] = {10, 20, 30, 40, 50};
-    int *ptr = arr; // ptr apunta al primer elemento del arreglo
-    int size = sizeof(arr) / sizeof(arr[0]); // Calcula el número de elementos en el arreglo
+    int *ptr = arr;
+    int size = sizeof(arr) / sizeof(arr[0]);
 
     for(int i = 0; i < size; i++) {
-        printf("Dirección de elemento %d: %p\n", i, (void*)(ptr + i));
-        // Otra forma es usando: printf("Dirección de elemento %d: %p\n", i, (void*)&ptr[i]);
+        std::cout << "Dirección de elemento " << i << ": " << (ptr + i) << std::endl;
     }
-
     return 0;
 }
 
@@ -46,6 +44,8 @@ int **pptr = &ptr;
 
 Los punteros pueden ser útiles para devolver múltiples valores de una función y para modificar los argumentos pasados a una función.
 ```c
+#include <iostream>
+using namespace std;
 
 void sumaYResta(int a, int b, int *suma, int *resta) {
     *suma = a + b;
@@ -55,7 +55,7 @@ void sumaYResta(int a, int b, int *suma, int *resta) {
 int main() {
     int s, r;
     sumaYResta(5, 3, &s, &r);
-    printf("Suma: %d, Resta: %d", s, r);
+    cout << "Suma: " << s << ", Resta: " << r << endl;
     return 0;
 }
 ```
@@ -66,7 +66,7 @@ A continuación, se le invita a resolver la siguiente lista de ejercicios para u
 
 
 ## Ejercicio 1
-Escribir una función en C que intercambie los valores de dos variables enteras utilizando punteros.
+Escribir una función en C++ que intercambie los valores de dos variables enteras utilizando punteros.
 
 ## Ejercicio 2
 Crear una función que invierta un arreglo de enteros. La función debe aceptar dos argumentos, el arreglo y su tamaño, y debes usar punteros para acceder y modificar el arreglo.
