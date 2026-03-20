@@ -43,9 +43,8 @@ int **pptr = &ptr;
 # Puntero y funciones
 
 Los punteros pueden ser útiles para devolver múltiples valores de una función y para modificar los argumentos pasados a una función.
-```c
+```cpp
 #include <iostream>
-using namespace std;
 
 void sumaYResta(int a, int b, int *suma, int *resta) {
     *suma = a + b;
@@ -55,7 +54,7 @@ void sumaYResta(int a, int b, int *suma, int *resta) {
 int main() {
     int s, r;
     sumaYResta(5, 3, &s, &r);
-    cout << "Suma: " << s << ", Resta: " << r << endl;
+    std::cout << "Suma: " << s << ", Resta: " << r << std::endl;
     return 0;
 }
 ```
