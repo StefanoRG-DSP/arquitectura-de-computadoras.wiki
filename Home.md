@@ -36,6 +36,7 @@ Cualquier comentario respecto al material presentado, enviar correo a:
 * Gabriel Jiménez Garay (alexandro.jimenezg@pucp.edu.pe)
 * Stefano Romero Gutierrez (sromerog@pucp.pe)
 * Stefano Sosa Cordova (stefano.sosac@pucp.edu.pe)
+* Gabriel Omar Durán Ruiz (gabriel.duran@pucp.edu.pe)
 
 # Material de estudio recomendado
 
@@ -45,7 +46,6 @@ Cualquier comentario respecto al material presentado, enviar correo a:
 * William, S. *Computer organization and architecture: designing for performance.*
 
 Un inconveniente de este último enlace es que tarda un poco más en actualizarse. Si también tuviera este inconveniente, lo recomendable es descargar el cuaderno y ejecutarlo desde `Google Colab`.
-En caso de duda comunicarse con Stefano Sosa (stefano.sosac@pucp.edu.pe).
 
 # Políticas antiplagio
 > Presentar las ideas de otra persona como propias, ya sea textualmente o reformuladas con sus propias palabras, es una **falta académica grave con graves consecuencias**. Familiarícese con la discusión sobre plagio en las políticas de nuestro campus.
