@@ -101,6 +101,9 @@ Ejemplo: *chmod 600 ejemplo*. Esto significa que el grupo de usuarios tiene perm
 
 Finalmente, siempre será posible observar todas las funciones de un comando utilizando el comando help. Para ello debe colocar el comando, dejar un espacio, colocar dos guiones y la palabra help. Ejemplo: `cat --help`.
 
+
+[^1]:Software que se encarga de administrar y organizar el contenido de archivos en el sistema operativo.
+
 # 4. Ejercicios
 
 ## 4.1. Ejercicio 1
@@ -159,5 +162,3 @@ f. Responder las siguientes preguntas, considerando lo que se encuentra en el fo
 - ¿Qué ha sucedido con `exp2.sh` en este script?
 - ¿`exp2.sh` fue, en algún momento, un programa ejecutable?
 - ¿Se puede editar `exp2.sh`?
-
-[^1]:Software que se encarga de administrar y organizar el contenido de archivos en el sistema operativo.
