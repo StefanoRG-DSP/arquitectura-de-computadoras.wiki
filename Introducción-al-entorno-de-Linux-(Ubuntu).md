@@ -101,9 +101,9 @@ Ejemplo: *chmod 600 ejemplo*. Esto significa que el grupo de usuarios tiene perm
 
 Finalmente, siempre será posible observar todas las funciones de un comando utilizando el comando help. Para ello debe colocar el comando, dejar un espacio, colocar dos guiones y la palabra help. Ejemplo: `cat --help`.
 
-# 4. Tarea
+# 4. Ejercicios
 
-## 4.1. Problema 1
+## 4.1. Ejercicio 1
 
 Se quiere observar la diferencia de tiempos entre un programa en C++ y otro en Python.  
 Para ello, se debe codificar lo siguiente:
@@ -125,7 +125,7 @@ g. De los 3 tiempos mostrados, ¿se mantienen los mismos números?
 
 ---
 
-## 4.2. Problema 2
+## 4.2. Ejercicio 2
 
 Se requiere ejecutar un programa que calcule si un número es primo. Para ello, se le pide lo siguiente:
 
