@@ -1,11 +1,11 @@
 Nota: Para este capítulo, debe tener en claro los conceptos de [Lenguaje Ensamblador](Lenguaje-ensamblador), [Punto Flotante](Punto-Flotante) y [Convención de llamadas a función en 64 bits](Convenciones-de-llamadas-a-función-en-64-bits)
-# Banderas de optimización en GCC
-Los códigos en C son compilados a través de GCC. Este compilador nos permite generar diferentes niveles de optimización a tarvés de las banderas de optimización. En este capítulo, incluiremos algunas banderas de optimización que servirán como ejemplo debido a que su desensamblaje suele ser más fácil de entender, sobretodo, si recién está iniciando en el mundo de x86-64. Si es de interés del lector, puede encontrar la lista completa de optimizadores [aquí](https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html). Es importante recalcar que otros optimizadores podrían desensamblar códigos más complejos que incluyen el uso de la pila, instrucciones SIMD, entre otras instrucciones con mayor complejidad. 
+# Banderas de optimización en G++
+Los códigos en C++ son compilados a través de g++. Este compilador nos permite generar diferentes niveles de optimización a través de las banderas de optimización. En este capítulo, incluiremos algunas banderas de optimización que servirán como ejemplo debido a que su desensamblaje suele ser más fácil de entender, sobretodo, si recién está iniciando en el mundo de x86-64. Si es de interés del lector, puede encontrar la lista completa de optimizadores [aquí](https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html). Es importante recalcar que otros optimizadores podrían desensamblar códigos más complejos que incluyen el uso de la pila, instrucciones SIMD, entre otras instrucciones con mayor complejidad. 
 
 # Ejemplo de análisis
-Para esta sección, analizaremos directamente un ejemplo en C. Se adjunta el código mul_esc_vec.c que tiene como función mul_esc_vec:
+Para esta sección, analizaremos directamente un ejemplo en C++. Se adjunta el código mul_esc_vec.c que tiene como función mul_esc_vec:
 
-```c
+```cpp
 void mul_esc_vec(int *a, int b, int *c, int N){
     for (int i = 0; i<N;i++)
     {
@@ -13,11 +13,11 @@ void mul_esc_vec(int *a, int b, int *c, int N){
     }    
 }
 ```
-En el código proporcionado, se especifican cuatro argumentos de entrada. El propósito de la función es multiplicar cada elemento del arreglo a por el valor de b y almacenar el resultado en el arreglo c. Aunque esta función, por sí misma, no realiza ninguna operación a menos que sea invocada, es posible proceder a su descomposición en lenguaje ensamblador. Tras definir la función en un archivo de C, surge el interés por crear un archivo que facilite su desensamblaje. Para este fin, se selecciona la bandera de optimización `-Os`, ya que produce el código más compacto. El comando para llevar a cabo esta operación es el siguiente:
+En el código proporcionado, se especifican cuatro argumentos de entrada. El propósito de la función es multiplicar cada elemento del arreglo a por el valor de b y almacenar el resultado en el arreglo c. Aunque esta función, por sí misma, no realiza ninguna operación a menos que sea invocada, es posible proceder a su descomposición en lenguaje ensamblador. Tras definir la función en un archivo de C++, surge el interés por crear un archivo que facilite su desensamblaje. Para este fin, se selecciona la bandera de optimización `-Os`, ya que produce el código más compacto. El comando para llevar a cabo esta operación es el siguiente:
 ```bash
-gcc -Os -c mul_esc_vec.c -o mul_esc_vec.o
+g++ -Os -c mul_esc_vec.cpp -o mul_esc_vec.o
 ```
-Es importante recalcar que GCC tiene la capacidad de no solo generar archivos ejecutables sino también archivos `object file`. Es por ese motivo que se agrega el flag `-c`
+Es importante recalcar que g++ tiene la capacidad de no solo generar archivos ejecutables sino también archivos `object file`. Es por ese motivo que se agrega el flag `-c`
 
 Posteriormenete, se utilizará la función `objdump` para ver las instrucciones asociadas al `object file` considerando las siguientes opciones y banderas:
 
@@ -30,19 +30,22 @@ objdump -M intel -j .text -D mul_esc_vec.o
 ```
 El resultado será el siguiente:
 ```text
+mul_esc_vec.o:     file format elf64-x86-64
+
+
 Disassembly of section .text:
 
-0000000000000000 <mul_esc_vec>:
-   0:	f3 0f 1e fa          	endbr64 
-   4:	31 c0                	xor    eax,eax
-   6:	39 c1                	cmp    ecx,eax
-   8:	7e 11                	jle    1b <mul_esc_vec+0x1b>
-   a:	44 8b 04 87          	mov    r8d,DWORD PTR [rdi+rax*4]
-   e:	44 0f af c6          	imul   r8d,esi
-  12:	44 89 04 82          	mov    DWORD PTR [rdx+rax*4],r8d
-  16:	48 ff c0             	inc    rax
-  19:	eb eb                	jmp    6 <mul_esc_vec+0x6>
-  1b:	c3                   	ret
+0000000000000000 <_Z11mul_esc_vecPiiS_i>:
+   0:   f3 0f 1e fa             endbr64
+   4:   31 c0                   xor    eax,eax
+   6:   39 c1                   cmp    ecx,eax
+   8:   7e 11                   jle    1b <_Z11mul_esc_vecPiiS_i+0x1b>
+   a:   44 8b 04 87             mov    r8d,DWORD PTR [rdi+rax*4]
+   e:   44 0f af c6             imul   r8d,esi
+  12:   44 89 04 82             mov    DWORD PTR [rdx+rax*4],r8d
+  16:   48 ff c0                inc    rax
+  19:   eb eb                   jmp    6 <_Z11mul_esc_vecPiiS_i+0x6>
+  1b:   c3                      ret
 ```
 
 Para analizar este ejemplo, se detallará línea por línea las acciones tomadas por el procesador:
@@ -75,27 +78,32 @@ Aclaraciones:
 
 Para fines comparativos, se realizará la comparativa con el código generado por la bandera de optimización `-O1`
 ```bash
-gcc -O1 -c mul_esc_vec.c -o mul_esc_vec.o
+g++ -O1 -c mul_esc_vec.cpp -o mul_esc_vec.o
 objdump -M intel -j .text -D mul_esc_vec.o
 ```
-```text
+
+```
+mul_esc_vec.o:     file format elf64-x86-64
+
+
 Disassembly of section .text:
 
-0000000000000000 <mul_esc_vec>:
-   0:	f3 0f 1e fa          	endbr64 
-   4:	85 c9                	test   ecx,ecx
-   6:	7e 1c                	jle    24 <mul_esc_vec+0x24>
-   8:	89 c9                	mov    ecx,ecx
-   a:	b8 00 00 00 00       	mov    eax,0x0
-   f:	41 89 f0             	mov    r8d,esi
-  12:	44 0f af 04 87       	imul   r8d,DWORD PTR [rdi+rax*4]
-  17:	44 89 04 82          	mov    DWORD PTR [rdx+rax*4],r8d
-  1b:	48 83 c0 01          	add    rax,0x1
-  1f:	48 39 c8             	cmp    rax,rcx
-  22:	75 eb                	jne    f <mul_esc_vec+0xf>
-  24:	c3                   	ret   
+0000000000000000 <_Z11mul_esc_vecPiiS_i>:
+   0:   f3 0f 1e fa             endbr64
+   4:   85 c9                   test   ecx,ecx
+   6:   7e 22                   jle    2a <_Z11mul_esc_vecPiiS_i+0x2a>
+   8:   48 63 c9                movsxd rcx,ecx
+   b:   4c 8d 04 8d 00 00 00    lea    r8,[rcx*4+0x0]
+  12:   00 
+  13:   b8 00 00 00 00          mov    eax,0x0
+  18:   89 f1                   mov    ecx,esi
+  1a:   0f af 0c 07             imul   ecx,DWORD PTR [rdi+rax*1]
+  1e:   89 0c 02                mov    DWORD PTR [rdx+rax*1],ecx
+  21:   48 83 c0 04             add    rax,0x4
+  25:   4c 39 c0                cmp    rax,r8
+  28:   75 ee                   jne    18 <_Z11mul_esc_vecPiiS_i+0x18>
+  2a:   c3                      ret
 ```
-
 Se procede de forma similar al ejemplo anterior:
 
 * Línea 0x0 (endbr64): Explicado en el ejemplo anterior.
@@ -155,9 +163,9 @@ a) Asumiendo que eax es 10, indicar cuál es el valor de xmm2 si se ejecuta la l
 
 b) Asumiendo que xmm0 es 2 y xmm2 es 4, indicar cuál es el valor de xmm2 si se ejecuta la línea 0xe
 
-c) Indicar el equivalente en lenguaje c
+c) Indicar el equivalente en lenguaje c++
 
-d) Indicar cuál es el prototipo de la función en c
+d) Indicar cuál es el prototipo de la función en c++
 
 ## Ejercicio 2
 Se le brinda la siguiente función en c:
@@ -182,7 +190,7 @@ d) ¿Qué código ocupa mayor cantidad de bytes para N = 8?
 
 ## Ejercicio 3
 
-Se le brindan las siguientes funciones en C:
+Se le brindan las siguientes funciones en C++:
 ```c
 int sumaFor(int N) {
     int suma = 0;
@@ -211,7 +219,7 @@ b) Comentar cuál de las optimizaciones es más apropiada para utilizar esta fun
 
 ## Ejercicio 4
 
-Se le brinda el siguiente código en C:
+Se le brinda el siguiente código en C++:
 ```c
 void funcion(int N, int *resultados) {
     int acumuladorA = 0, acumuladorB = 0;
