@@ -102,5 +102,63 @@ Ejemplo: *chmod 600 ejemplo*. Esto significa que el grupo de usuarios tiene perm
 Finalmente, siempre será posible observar todas las funciones de un comando utilizando el comando help. Para ello debe colocar el comando, dejar un espacio, colocar dos guiones y la palabra help. Ejemplo: `cat --help`.
 
 
-
 [^1]:Software que se encarga de administrar y organizar el contenido de archivos en el sistema operativo.
+
+# 4. Ejercicios
+
+## 4.1. Ejercicio 1
+
+Se quiere observar la diferencia de tiempos entre un programa en C++ y otro en Python.  
+Para ello, se debe codificar lo siguiente:
+
+a. Un programa en C++ que calcule la media armónica de un arreglo desde un número A hasta un número B, que incrementa de 1 en 1, ingresados por terminal.
+
+b. Un programa en Python que calcule la media armónica desde un número A hasta un número B, que incrementa de 1 en 1, ingresados por terminal.
+
+c. Codificar un programa de BASH que arroje el valor de los tiempos de ejecución.  
+**Sugerencia:** incluir el comando `time` en el script de bash.
+
+d. Responder qué programa ha sido más fácil de codificar y por qué.
+
+e. Utilizando A = 10 y B = 20, responder qué programa ha sido más rápido. Además, responder si esto tiene sentido y por qué podría ser.
+
+f. Codificar un programa de BASH que llame al programa de BASH del inciso c y que, mediante un ciclo iterativo, ejecute los programas en C++ y Python considerando los siguientes pares para `{A,B}`: `{100,200}`, `{150,250}` y `{200,300}`.
+
+g. De los 3 tiempos mostrados, ¿se mantienen los mismos números?
+
+---
+
+## 4.2. Ejercicio 2
+
+Se requiere ejecutar un programa que calcule si un número es primo. Para ello, se le pide lo siguiente:
+
+a. Codificar el programa en C++ `primo.cpp`, el cual solo imprima el mensaje “El número X es primo”, siendo X un número ingresado por terminal.  
+**Sugerencia:** Utilizar el operador `%`.
+
+b. Codificar un programa en Python3 `primo.py`, el cual solo imprima el mensaje “El número X es primo”, siendo X un número ingresado por terminal.  
+**Sugerencia:** Utilizar el operador `%`.
+
+c. Codificar el programa de BASH `exp2.sh` que halle los números primos del 1 al 100 utilizando los programas de los incisos a y b. Considerar que debe generar un `for-loop` para cada uno. Calcular el tiempo de ejecución de cada uno sin utilizar el comando `time`.  
+**Nota:** Para el programa en C++, utilizar únicamente el ejecutable.
+
+d. Responder cuál ha sido más rápido y su posible justificación.
+
+e. Codificar el programa de BASH `exp2p.sh`, el cual realice, de forma secuencial, las siguientes acciones:
+
+   i. Mostrar los permisos que tiene el script `exp2.sh`.
+
+   ii. Crear la carpeta `exp2` y copiar todos los archivos de dicha experiencia a la carpeta creada, e ingresar a dicha carpeta.
+
+   iii. Dentro de la carpeta `exp2`, cambiar los permisos del script `exp2.sh`, habilitando, al menos, permisos de lectura, escritura y ejecución de usuario.
+
+   iv. Posteriormente, agregar la línea `./exp2.sh` en su código.
+
+   v. Después de lo colocado en el inciso anterior, retirar los permisos y ejecutar nuevamente `./exp2.sh`.
+
+   vi. Finalmente, ejecutar el script `exp2p.sh`.
+
+f. Responder las siguientes preguntas, considerando lo que se encuentra en el folder `exp2`:
+
+- ¿Qué ha sucedido con `exp2.sh` en este script?
+- ¿`exp2.sh` fue, en algún momento, un programa ejecutable?
+- ¿Se puede editar `exp2.sh`?
