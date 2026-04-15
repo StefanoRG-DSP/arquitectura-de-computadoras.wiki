@@ -141,9 +141,7 @@ Se le pide:
 
 Dado un entero positivo \( n \), calcular:
 
-\[
-S(n) = \sum_{i=1}^{n} i \cdot (i+1)
-\]
+<img width="263" height="104" alt="image" src="https://github.com/user-attachments/assets/7b07b30f-a352-48c4-b2a9-5a9e3cdeb534" />
 
 1. Implementar un programa en Python que calcule la fórmula expresada
 2. Implementar una función en C/C++ utilizando como tipo de dato enteros de 8 bytes sin signos. Esta función deberá ser llamada desde Python.
