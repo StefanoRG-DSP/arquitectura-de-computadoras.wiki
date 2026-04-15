@@ -153,6 +153,8 @@ S(n) = \sum_{i=1}^{n} i \cdot (i+1)
 # Ejercicio 3
 
 Dada la siguiente integral:
+
+
 <img width="213" height="95" alt="image" src="https://github.com/user-attachments/assets/1bd1fc01-b810-43f4-b101-93cd05b5cd0d" />
 
 Evaluar su exactitud haciendo uso de la regla del trapecio para n particiones. Para ello, se le pide:
