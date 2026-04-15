@@ -135,6 +135,17 @@ Se le pide:
 1. Identificar qué componente del sistema de cómputo se está evaluando en cada benchmark
 2. Ejecutar y extraer los tiempos de ejecución característicos de la función en Google Colab. Puede utilizar 50 iteraciones y extraer la mediana.
 3. Ejecutar y extraer los tiempos de ejecución característicos de la función en dos computadoras distintas
-4. Hacer un análisis basado en los ratios relativos y general para hallar en qué computadora se ejecuta mejor cada benchmark y qué computadora es mejor (o peor) tomando como referencia lo ejecutado en Google Colab.
+4. Hacer un análisis basado en los ratios relativos y generales para hallar en qué computadora se ejecuta mejor cada benchmark y qué computadora es mejor (o peor) tomando como referencia lo ejecutado en Google Colab.
 
+# 🔹 Ejercicio 2
 
+Dado un entero positivo \( n \), calcular:
+
+\[
+S(n) = \sum_{i=1}^{n} i \cdot (i+1)
+\]
+
+1. Implementar un programa en Python que calcule la fórmula expresada
+2. Implementar una función en C o C++ utilizando como tipo de dato enteros de 8 bytes sin signos.
+3. Evaluar el rendimiento de ambas funciones ejecutando 50 iteraciones y un N = 1e9. Generar un gráfico en donde se visibilice si se preserva el tiempo de ejecución.
+4. Evaluar un caso en donde se produzca overflow. Demostrar el resultado y el tiempo de ejecución en cada función.
