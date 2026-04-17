@@ -135,6 +135,73 @@ Se le pide:
 1. Identificar qué componente del sistema de cómputo se está evaluando en cada benchmark
 2. Ejecutar y extraer los tiempos de ejecución característicos de la función en Google Colab. Puede utilizar 50 iteraciones y extraer la mediana.
 3. Ejecutar y extraer los tiempos de ejecución característicos de la función en dos computadoras distintas
-4. Hacer un análisis basado en los ratios relativos y general para hallar en qué computadora se ejecuta mejor cada benchmark y qué computadora es mejor (o peor) tomando como referencia lo ejecutado en Google Colab.
+4. Hacer un análisis basado en los ratios relativos y generales para hallar en qué computadora se ejecuta mejor cada benchmark y qué computadora es mejor (o peor) tomando como referencia lo ejecutado en Google Colab.
+
+# Ejercicio 2
+
+Dado un entero positivo \( n \), calcular:
+
+<img width="263" height="104" alt="image" src="https://github.com/user-attachments/assets/7b07b30f-a352-48c4-b2a9-5a9e3cdeb534" />
+
+1. Implementar un programa en Python que calcule la fórmula expresada
+2. Implementar una función en C/C++ utilizando como tipo de dato enteros de 8 bytes sin signos. Esta función deberá ser llamada desde Python.
+3. Evaluar el rendimiento de ambas funciones ejecutando 50 iteraciones y un N = 1e9. Generar un gráfico en donde se visibilice si se preserva el tiempo de ejecución. 
+4. Evaluar un caso en donde se produzca overflow. Demostrar el resultado y el tiempo de ejecución en cada función.
+
+# Ejercicio 3
+
+Dada la siguiente integral:
 
 
+<img width="213" height="95" alt="image" src="https://github.com/user-attachments/assets/1bd1fc01-b810-43f4-b101-93cd05b5cd0d" />
+
+Evaluar su exactitud haciendo uso de la regla del trapecio para n particiones. Para ello, se le pide:
+1. Implementar un programa en Python que calcule el valor con n particiones 
+2. Implementar una función en C/C++ que calcule el valor con n particiones. Esta función deberá ser llamada desde Python.
+3. Evaluar la resolución de cada función utilizando como referencia el valor de pi de la librería math
+4. Evaluar los tiempos de ejecución para diferentes N utilizando 15 iteraciones. Considerar también si la precisión cambia al aumentar el N.
+
+# 🔹 Ejercicio 4: 
+
+Dado un arreglo de caracteres, implementar el algoritmo **Run-Length Encoding**:
+
+### Entrada
+```text
+['a','a','a','b','b','c','c','c','c']
+```
+
+### Salida esperada
+```text
+['a',3,'b',2, 'c',4]
+```
+
+1. Implementar un programa en Python que genere el arreglo de salida.
+2. Implementar una función en C/C++ que genere el arreglo de salida. Esta función deberá ser llamada desde Python.
+3. Evaluar el rendimiento temporal del algoritmo a través de arreglos de diferentes tamaños. 
+
+# Ejercicio 4:
+
+Dado un arreglo de números flotantes de tamaño n y una ventana de tamaño k, generar un arreglo de salida que contenga el promedio móvil de los elementos.
+
+Por ejemplo, si el arreglo de entrada es:
+
+[1.0, 2.0, 3.0, 4.0, 5.0]
+
+y k = 3, el arreglo de salida debe ser:
+
+[2.0, 3.0, 4.0]
+
+ya que:
+
+(1.0 + 2.0 + 3.0) / 3 = 2.0
+(2.0 + 3.0 + 4.0) / 3 = 3.0
+(3.0 + 4.0 + 5.0) / 3 = 4.0
+---
+
+## Preguntas
+
+1. Implementar un programa en Python que genere el arreglo de salida.
+
+2. Implementar una función en C/C++ que genere el arreglo de salida. Esta función deberá ser llamada desde Python.
+
+3. Evaluar el rendimiento temporal del algoritmo a través de arreglos de diferentes tamaños.
