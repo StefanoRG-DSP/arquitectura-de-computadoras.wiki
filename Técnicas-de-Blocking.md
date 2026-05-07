@@ -1,6 +1,6 @@
 # Técnica de _Blocking_
 
-_Blocking_ es una técnica que **aprovecha la localidad temporal y espacial** mediante el uso de algoritmos que organizan la estructura de datos en **bloques**. La idea principal es insertar una cantidad de datos (_chunk_) en la memoria caché, trabajar lo más que se pueda con dicha información y luego avanzar al siguiente bloque. De esta forma, los accesos a los datos que se encuentren dentro de nuestro bloque y, por ende, dentro de la memoria caché tendrán una mayor tasa de aciertos; así el programa estará optimizado. Previo a la explicación de la técnica de _blocking_ debemos conocer dos operaciones básicas de algebra lineal. [↑](#contenidos)
+_Blocking_ es una técnica que **aprovecha la localidad temporal y espacial** mediante el uso de algoritmos que organizan la estructura de datos en **bloques**. La idea principal es insertar una cantidad de datos (_chunk_) en la memoria caché, trabajar lo más que se pueda con dicha información y luego avanzar al siguiente bloque. De esta forma, los accesos a los datos que se encuentren dentro de nuestro bloque y, por ende, dentro de la memoria caché tendrán una mayor tasa de aciertos; así, el programa estará optimizado. Previo a la explicación de la técnica de _blocking_ debemos conocer dos operaciones básicas de álgebra lineal. 
 
 ## Multiplicación de Matrices
 
@@ -28,7 +28,7 @@ Se verifica que esta operación realiza un giro de la matriz y considera como ej
 
 ## Multiplicación de matrices usando bloques
 
-El objetivo principal de trabajar por bloques es mejorar el tiempo de procesamiento debido a la existencia de localidad temporal y espacial. Por ejemplo, si se tuviesen dos matrices cuadradas de igual tamaño que deseamos multiplicar, estas se pueden dividir en submatrices y luego explotar el hecho matemático de que estas submatrices pueden manipularse como escalares. Supongamos que queremos calcular `C = AB`, donde `A`, `B` y `C` son cada una matrices de 8 x 8. Podemos dividir cada matriz en cuatro submatrices de 4 x 4 de la siguiente forma:
+El objetivo principal de trabajar por bloques es mejorar el tiempo de procesamiento debido a la existencia de localidad temporal y espacial. Por ejemplo, si se tuviesen dos matrices cuadradas de igual tamaño que deseamos multiplicar, estas se pueden dividir en submatrices y luego explotar el hecho matemático de que estas submatrices pueden manipularse como escalares. Supongamos que queremos calcular `C = AB`, donde `A`, `B` y `C` son matrices de 8 x 8. Podemos dividir cada matriz en cuatro submatrices de 4 x 4 de la siguiente forma:
 
 ![matrixblockmult](https://github.com/alexandrojim/iee240-learning-material/blob/master/imgsWiki/memoria/matrix-mult-block.png)
 
@@ -41,9 +41,9 @@ Luego:
 
 Note que se definió un tamaño de bloque igual a la mitad de la matriz; sin embargo, no siempre tiene que ser así; es recomendable usar tamaños de bloques de tal manera que todos los datos puedan ser localizados dentro de la memoria caché. Si el bloque es muy grande, ciertos datos se perderán y serán guardados fuera de la caché (al siguiente nivel de la jerarquía de memoria). 
 
-Una forma de resolver la multiplicación `C = AB` usando _blocking_ es de la siguiente manera:
+Una forma de resolver la multiplicación `C = AB` usando _blocking_ es la siguiente:
 
-* Definir un tamaño de bloque `1 x bsize` (_block size_) para la matriz `A`. La matriz `A` disfruta de una buena localidad espacial porque cada bloque es accedido en fila unitaria (`1 x bsize`). Además, existe una buena localidad temporal porque el bloque es accedido _bsize_ veces seguidas.
+* Definir un tamaño de bloque `1 x bsize` (_block size_) para la matriz `A`. La matriz `A` disfruta de una buena localidad espacial porque cada bloque es accesible en fila unitaria (`1 x bsize`). Además, existe una buena localidad temporal porque el bloque es accedido _bsize_ veces seguidas.
 
 * Realizar particiones de la matriz `B` en bloques de tamaño `bsize x bsize`. La intención es almacenar bloques de dicha matriz en la memoria caché, usar toda esa información y luego descartarla para cargar un nuevo bloque. El acceso a la matriz `B` disfruta de una buena localidad temporal porque se accede al bloque `bsize x bsize` completo `n` veces consecutivas.
 
