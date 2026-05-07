@@ -328,4 +328,4 @@ Codificar dos programas que permitan calcular la transpuesta de una matriz cuadr
 Codificar dos programas que permitan calcular la rotación de una matriz cuadrada en un ángulo X. El primer programa debe ser realizado utilizando row-major y row-view, mientras que el segundo debe ser row-major, col-view. Considerar que los ángulo de rotación pueden ser 90°, 180° y 270°.
 
 ## Ejercicio 9
-Revisar la teoría de Técnicas de Blocking [Técnicas de Blocking](https://github.com/Stefano1511/arquitectura-de-computadoras/wiki/T%C3%A9cnicas-de-Blocking)
+Revisar la teoría de [Técnicas de Blocking](https://github.com/Stefano1511/arquitectura-de-computadoras/wiki/T%C3%A9cnicas-de-Blocking). Implementar y evaluar el cálculo de la transpuesta como lo realizado en el Ejercicio 7 y realizar la implementación haciendo uso de Blocking. Comparar tiempos de ejecución y brindar comentarios acerca de la localidad espacial en las diferentes implementaciones del cálculo de la transpuesta. Además, evaluar para distintos tamaños de matriz y distintos tamaños de bloque. Finalmente, evaluar si es que la técnica de blocking es siempre la más eficiente.
