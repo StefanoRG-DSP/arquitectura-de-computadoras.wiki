@@ -27,11 +27,11 @@ El pipeline divide la ejecución de una instrucción en varias etapas, permitien
 No se reduce necesariamente el tiempo de ejecución de una instrucción individual, pero sí se aumenta el throughput de instrucciones.
 
 ### Etapas típicas
-- Búsqueda de instrucción
-- Decodificación
-- Ejecución
-- Acceso a memoria
-- Escritura de resultados
+- Búsqueda de instrucción (Instruction Fetch - IF)
+- Decodificación (Decode - DE)
+- Ejecución (EXE o ALU)
+- Acceso a memoria (MEM)
+- Escritura de resultados (Write Back - WB)
 
 ### Problemas
 - Dependencias de datos
