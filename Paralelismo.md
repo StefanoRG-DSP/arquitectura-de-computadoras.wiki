@@ -1,50 +1,113 @@
-# Introducción
-La programación paralela y el diseño de programas paralelos eficientes están bien establecidos en High Performance Computer (HPC) durante muchos
-años. En las últimas décadas, la investigación en tecnologías de HW y SW en paralelo para HPC ha tenido grandes avances (e.g. NVIDIA CUDA). Las aplicaciones más comunes son simulaciones de condiciones ambientales para predicción del tiempo en función de complejas funciones matemáticas,
-resolución de ecuaciones diferenciales en astronomía, secuenciamiento genómico, inteligencia artificial, simulación de choques en la industria
-automotriz.
+# Arquitectura de procesadores: tecnologías de paralelismo
 
-¿Por qué programación en paralelo?
-Limitaciones de un solo procesador:
-* Rendimiento
-* Memoria
-Problemas que se solucionan:
-* Problemas con mayor cantidad de datos.
-* Problemas que deben solucionarse en tiempos altamente restrictivos
+## Introducción
 
-# Arquitectura de procesadores - Tecnología
-1. Paralelismo a nivel de bit
-   - Realizar cálculos con varios bits en simultáneo.
-   - Máximo valor para arquitecturas actuales → 64 bits.
+El paralelismo en arquitectura de procesadores consiste en ejecutar o solapar múltiples operaciones con el objetivo de mejorar el rendimiento. Este paralelismo puede aparecer en distintos niveles: desde el procesamiento de varios bits en una misma operación hasta la ejecución de múltiples hilos en distintos núcleos.
 
-2. Paralelismo por pipeline
-   - De 2 a 26 etapas, dependiente de la arquitectura (RISC o CISC).
-   - Superpipelining → pipelines más profundos y rápidos.
-   - Problemas:
-     - Dependencias de datos
-     - Riesgos estructurales
-     - Riesgos de control (saltos)
+## 1. Paralelismo a nivel de bit
 
-3. Paralelismo por múltiples unidades funcionales
-   - Diferentes unidades trabajando en paralelo: ALU, FPU, unidades de salto, load/store.
-   - Arquitecturas superescalares y VLIW (Very Long Instruction Word).
-   - Restricciones: ILP disponible y dependencias de datos.
-   - Emisión simple vs. emisión múltiple (1, 2, 3 o más instrucciones por ciclo).
+### Definición
+El paralelismo a nivel de bit consiste en procesar varios bits de información en una sola operación de hardware.
 
-4. Paralelismo por procesos o Thread Level Parallelism (TLP)
-   - Ejecución simultánea de múltiples hilos o procesos independientes.
-   - Hilos comparten memoria; procesos no.
-   - Aprovecha múltiples núcleos y hardware multithreading (SMT / Hyperthreading).
-   - Ventajas: tolera latencias largas.
-   - Desventajas: sincronización, contención y overhead de comunicación.
+### Idea principal
+A mayor ancho de palabra del procesador, mayor cantidad de información puede procesarse por instrucción.
 
-5. Paralelismo por múltiples núcleos (CMP: Chip Multiprocessor)
-   - Varios núcleos completos en un mismo chip.
-   - Cada núcleo con su propio pipeline y unidades funcionales.
-   - Permite verdadero paralelismo entre hilos.
-   - Caches compartidas → coherencia con MESI/MOESI.
-   - Escala bien cuando las tareas son independientes.
+### Ejemplo
+Una arquitectura de 64 bits puede operar naturalmente con datos de hasta 64 bits en una instrucción básica.
 
+### Limitaciones
+Actualmente, el valor típico máximo en arquitecturas de propósito general es 64 bits, aunque existen extensiones vectoriales que permiten operar sobre registros más anchos.
+
+## 2. Paralelismo por pipeline
+
+### Definición
+El pipeline divide la ejecución de una instrucción en varias etapas, permitiendo que distintas instrucciones estén en diferentes fases al mismo tiempo.
+
+### Idea principal
+No se reduce necesariamente el tiempo de ejecución de una instrucción individual, pero sí se aumenta el throughput de instrucciones.
+
+### Etapas típicas
+- Búsqueda de instrucción
+- Decodificación
+- Ejecución
+- Acceso a memoria
+- Escritura de resultados
+
+### Problemas
+- Dependencias de datos
+- Riesgos estructurales
+- Riesgos de control
+
+## 3. Paralelismo por múltiples unidades funcionales
+
+### Definición
+Consiste en disponer de varias unidades de ejecución dentro del procesador para ejecutar más de una instrucción por ciclo.
+
+### Ejemplos de unidades funcionales
+- ALU
+- FPU
+- Unidad de saltos
+- Unidad load/store
+
+### Arquitecturas relacionadas
+- Superescalar
+- VLIW
+
+### Limitaciones
+Este tipo de paralelismo depende del ILP disponible en el programa y de las dependencias entre instrucciones.
+
+## 4. Paralelismo por procesos o Thread Level Parallelism
+
+### Definición
+El Thread Level Parallelism consiste en ejecutar varios flujos de ejecución, como procesos o hilos, de forma concurrente o paralela.
+
+### Procesos vs hilos
+Un proceso posee su propio espacio de memoria. Un hilo, en cambio, comparte memoria con otros hilos del mismo proceso.
+
+### Idea principal
+El programa se divide en tareas que pueden ejecutarse de manera independiente o parcialmente independiente.
+
+### Ejemplo
+Una suma de arreglo puede dividirse entre varios hilos:
+
+- Hilo 1: suma la primera mitad del arreglo.
+- Hilo 2: suma la segunda mitad del arreglo.
+- El programa principal combina los resultados parciales.
+
+### Ventajas
+- Mayor aprovechamiento de procesadores multinúcleo.
+- Mejor throughput.
+- Posibilidad de ocultar latencias largas.
+
+### Desventajas
+- Overhead de creación y gestión de hilos.
+- Necesidad de sincronización.
+- Condiciones de carrera.
+- Contención por recursos compartidos.
+
+## 5. Paralelismo por múltiples núcleos
+
+### Definición
+Consiste en integrar varios núcleos completos dentro de un mismo chip.
+
+### Idea principal
+Cada núcleo puede ejecutar su propio flujo de instrucciones, lo que permite verdadero paralelismo entre hilos o procesos.
+
+### Características
+- Cada núcleo tiene su propio pipeline.
+- Cada núcleo posee unidades funcionales propias.
+- Puede existir memoria caché privada y compartida.
+- Se requiere coherencia de caché.
+
+### Ejemplo
+En una CPU de 4 núcleos, cuatro hilos pueden ejecutarse físicamente al mismo tiempo, siempre que el sistema operativo los planifique en núcleos distintos.
+
+### Conceptos asociados
+- CMP
+- Multicore
+- SMT / Hyper-Threading
+- Coherencia de caché
+- Protocolos MESI/MOESI
 # Consideraciones
 Las formas de paralelismo previamente mencionadas asumen un control de flujo single sequential por el compilador. Esto determina el orden de
 ejecución.
