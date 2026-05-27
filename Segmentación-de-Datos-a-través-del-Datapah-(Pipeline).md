@@ -235,7 +235,7 @@ Las soluciones pueden aplicarse en dos niveles:
 1. **A nivel de compilador**: reordenamiento de instrucciones para reducir dependencias inmediatas.
 
 ### Ejemplo
-## 1. Código en alto nivel
+#### 1. Código en alto nivel
 
 Considere el siguiente código en C:
 
@@ -264,7 +264,7 @@ En un pipeline MIPS clásico, una instrucción de carga (`lw`) no entrega el dat
 
 ---
 
-## 2. Asignación de registros
+#### 2. Asignación de registros
 
 Para el ejemplo, se usará la siguiente asignación de registros:
 
@@ -283,7 +283,7 @@ $v0 = valor de retorno
 
 ---
 
-## 3. Desensamblaje MIPS sin resolver la dependencia
+#### 3. Desensamblaje MIPS sin resolver la dependencia
 
 Una traducción directa del código de alto nivel podría ser:
 
@@ -307,7 +307,7 @@ La instrucción `add` necesita el valor de `$t0`, pero ese valor recién está d
 
 ---
 
-## 4. Visualización del problema en el pipeline
+#### 4. Visualización del problema en el pipeline
 
 La secuencia problemática puede verse así:
 
@@ -321,7 +321,7 @@ La instrucción `add` intenta usar `$t0` demasiado pronto. El valor cargado por 
 
 ---
 
-## 5. Solución A: resolver sin reorganizar instrucciones
+####5. Solución A: resolver sin reorganizar instrucciones
 
 Si no se desea cambiar el orden de las instrucciones útiles, se puede insertar un `nop` entre la instrucción que produce el dato y la instrucción que lo consume.
 
