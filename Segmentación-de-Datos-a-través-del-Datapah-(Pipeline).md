@@ -404,7 +404,7 @@ add $t2                  IF    ID    EX    MEM   WB
 ---
 ### 10.2. **A nivel de procesador**: mecanismos de hardware como *forwarding* y *stalling*.
 
-### Forwarding
+#### 10.2.1 Forwarding
 
 El *forwarding* consiste en detectar dependencias entre instrucciones consecutivas y crear rutas alternativas para reenviar el resultado directamente desde una etapa avanzada del pipeline hacia una etapa anterior que lo necesita.
 
@@ -425,7 +425,7 @@ sw  $15, 100($2)
 
 En esta secuencia, varias instrucciones dependen del valor producido en `$2`. Con *forwarding*, el procesador puede reducir esperas al reenviar el resultado desde registros intermedios como `EX/MEM` o `MEM/WB` hacia la entrada de la ALU.
 
-### Stalling
+#### 10.2.2 Stalling
 
 Aunque el *forwarding* resuelve muchos casos, no elimina todas las esperas. En particular, después de una instrucción `lw`, el dato recién está disponible después de la etapa MEM.
 
