@@ -183,17 +183,13 @@ add $14, $5, $6
 
 En un pipeline ideal de cinco etapas, las instrucciones se solapan de la siguiente manera:
 
-| Ciclo | `lw $10,20($1)` | `sub $11,$2,$3` | `add $12,$3,$4` | `lw $13,24($1)` | `add $14,$5,$6` |
-|---:|---|---|---|---|---|
-| CC1 | IF |  |  |  |  |
-| CC2 | ID | IF |  |  |  |
-| CC3 | EX | ID | IF |  |  |
-| CC4 | MEM | EX | ID | IF |  |
-| CC5 | WB | MEM | EX | ID | IF |
-| CC6 |  | WB | MEM | EX | ID |
-| CC7 |  |  | WB | MEM | EX |
-| CC8 |  |  |  | WB | MEM |
-| CC9 |  |  |  |  | WB |
+| Instrucción | CC1 | CC2 | CC3 | CC4 | CC5 | CC6 | CC7 | CC8 | CC9 |
+|---|---|---|---|---|---|---|---|---|---|
+| `lw $10,20($1)` | IF | ID | EX | MEM | WB |  |  |  |  |
+| `sub $11,$2,$3` |  | IF | ID | EX | MEM | WB |  |  |  |
+| `add $12,$3,$4` |  |  | IF | ID | EX | MEM | WB |  |  |
+| `lw $13,24($1)` |  |  |  | IF | ID | EX | MEM | WB |  |
+| `add $14,$5,$6` |  |  |  |  | IF | ID | EX | MEM | WB |
 
 La conclusión importante es que la segmentación mejora el rendimiento al incrementar la cantidad de instrucciones completadas por unidad de tiempo. Esto es relevante porque los programas reales ejecutan millones o miles de millones de instrucciones.
 
@@ -235,7 +231,7 @@ Las soluciones pueden aplicarse en dos niveles:
 1. **A nivel de compilador**: reordenamiento de instrucciones para reducir dependencias inmediatas.
 
 ### Ejemplo
-#### 1. Código en alto nivel
+#### a. Código en alto nivel
 
 Considere el siguiente código en C:
 
@@ -264,7 +260,7 @@ En un pipeline MIPS clásico, una instrucción de carga (`lw`) no entrega el dat
 
 ---
 
-#### 2. Asignación de registros
+#### b. Asignación de registros
 
 Para el ejemplo, se usará la siguiente asignación de registros:
 
@@ -283,7 +279,7 @@ $v0 = valor de retorno
 
 ---
 
-#### 3. Desensamblaje MIPS sin resolver la dependencia
+#### c. Desensamblaje MIPS sin resolver la dependencia
 
 Una traducción directa del código de alto nivel podría ser:
 
@@ -307,7 +303,7 @@ La instrucción `add` necesita el valor de `$t0`, pero ese valor recién está d
 
 ---
 
-#### 4. Visualización del problema en el pipeline
+#### d. Visualización del problema en el pipeline
 
 La secuencia problemática puede verse así:
 
@@ -321,7 +317,7 @@ La instrucción `add` intenta usar `$t0` demasiado pronto. El valor cargado por 
 
 ---
 
-####5. Solución A: resolver sin reorganizar instrucciones
+#### e. Solución A: resolver sin reorganizar instrucciones
 
 Si no se desea cambiar el orden de las instrucciones útiles, se puede insertar un `nop` entre la instrucción que produce el dato y la instrucción que lo consume.
 
@@ -354,7 +350,7 @@ add $t2                  IF    ID    EX    MEM   WB
 
 ---
 
-#### 6. Solución B: resolver reorganizando instrucciones
+#### f. Solución B: resolver reorganizando instrucciones
 
 Una solución más eficiente consiste en mover una instrucción independiente entre `lw` y `add`.
 
@@ -396,7 +392,7 @@ add $t2                  IF    ID    EX    MEM   WB
 
 ---
 
-#### 7. Comparación de las tres versiones
+#### g. Comparación de las tres versiones
 
 | Versión | Código clave | ¿Resuelve la dependencia? | Costo |
 |---|---|---:|---|
