@@ -32,7 +32,7 @@ De forma general, cada instrucción puede dividirse en cinco etapas:
 4. **Memory Access (MEM)**: acceso a memoria, si la instrucción lo requiere.
 5. **Write Back (WB)**: escritura del resultado en el banco de registros.
 
-<img width="1818" height="1000" alt="image" src="https://github.com/user-attachments/assets/8004cbcc-abcc-4664-87ba-1e24c9e08e68" />
+<img width="1818" height="900" alt="image" src="https://github.com/user-attachments/assets/8004cbcc-abcc-4664-87ba-1e24c9e08e68" />
 
 ## 2. Datapath segmentado o *pipelined datapath*
 
@@ -76,11 +76,12 @@ Formato de campos:
 ### 3.1. Etapa IF: Instruction Fetch
 
 En esta etapa, el procesador usa el valor del **PC** para acceder a la memoria de instrucciones y obtener la instrucción actual. En paralelo, se calcula `PC + 4` para apuntar a la siguiente instrucción.
-<img width="2332" height="1000" alt="image" src="https://github.com/user-attachments/assets/d405957e-b8e9-4e1e-a737-0a49eb331969" />
+<img width="2332" height="900" alt="image" src="https://github.com/user-attachments/assets/d405957e-b8e9-4e1e-a737-0a49eb331969" />
 
 ### 3.2. Etapa ID: Instruction Decode
 
 En esta etapa, la instrucción se decodifica y se leen los registros indicados por sus campos. Para una instrucción `lw`, se lee el registro base `$rs`. Además, el inmediato de 16 bits se extiende a 32 bits mediante extensión de signo.
+<img width="2350" height="900" alt="image" src="https://github.com/user-attachments/assets/3d993421-3468-45fd-9fb1-d772ec6b4ba4" />
 
 ### 3.3. Etapa EX: Execute
 
