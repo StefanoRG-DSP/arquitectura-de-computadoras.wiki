@@ -228,9 +228,10 @@ La instrucción `sub` necesita el nuevo valor de `$s0`, pero este valor puede no
 
 Las soluciones pueden aplicarse en dos niveles:
 
-1. **A nivel de compilador**: reordenamiento de instrucciones para reducir dependencias inmediatas.
+### 10.1. **A nivel de compilador**: reordenamiento de instrucciones para reducir dependencias inmediatas.
 
-### Ejemplo
+Ejemplo
+
 #### a. Código en alto nivel
 
 Considere el siguiente código en C:
@@ -403,15 +404,9 @@ add $t2                  IF    ID    EX    MEM   WB
 ---
 
 
-2. **A nivel de procesador**: mecanismos de hardware como *forwarding* y *stalling*.
+10.2. **A nivel de procesador**: mecanismos de hardware como *forwarding* y *stalling*.
 
-### 10.1. Reordenamiento de instrucciones
-
-El compilador puede intentar reorganizar las instrucciones para colocar instrucciones independientes entre una instrucción productora y una instrucción consumidora.
-
-Esto reduce la cantidad de ciclos perdidos sin cambiar el resultado lógico del programa.
-
-### 10.2. Forwarding
+### Forwarding
 
 El *forwarding* consiste en detectar dependencias entre instrucciones consecutivas y crear rutas alternativas para reenviar el resultado directamente desde una etapa avanzada del pipeline hacia una etapa anterior que lo necesita.
 
@@ -429,7 +424,7 @@ sw  $15, 100($2)
 
 En esta secuencia, varias instrucciones dependen del valor producido en `$2`. Con *forwarding*, el procesador puede reducir esperas al reenviar el resultado desde registros intermedios como `EX/MEM` o `MEM/WB` hacia la entrada de la ALU.
 
-### 10.3. Stalling
+### Stalling
 
 Aunque el *forwarding* resuelve muchos casos, no elimina todas las esperas. En particular, después de una instrucción `lw`, el dato recién está disponible después de la etapa MEM.
 
