@@ -126,12 +126,14 @@ Una analogía útil es el lavado de ropa. El proceso puede dividirse en etapas:
 4. Guardar la ropa en el cajón.
 
 Si una sola carga de ropa realiza todas las etapas antes de comenzar la siguiente, el proceso es secuencial. 
-<img width="1775" height="700" alt="image" src="https://github.com/user-attachments/assets/84dbb956-f8ba-4574-bf16-53b662b9a23c" />
+<img width="1775" height="500" alt="image" src="https://github.com/user-attachments/assets/84dbb956-f8ba-4574-bf16-53b662b9a23c" />
 
 
 
 
 Si, por el contrario, mientras una carga se seca otra se lava, se obtiene un comportamiento segmentado.
+<img width="1790" height="500" alt="image" src="https://github.com/user-attachments/assets/aa564cee-96c4-4db1-bc91-3d1226bf82d5" />
+
 
 ## 5. Tiempo de ejecución sin pipeline y con pipeline
 
