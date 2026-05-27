@@ -39,20 +39,46 @@ No se reduce necesariamente el tiempo de ejecución de una instrucción individu
 - Riesgos de control
 
 [Segmentación de Datos a través del Datapath](https://github.com/Stefano1511/arquitectura-de-computadoras/wiki/Segmentaci%C3%B3n-de-Datos-a-trav%C3%A9s-del-Datapah-(Pipeline))
+
 ## 3. Paralelismo por múltiples unidades funcionales
 
-### Definición
-Consiste en disponer de varias unidades de ejecución dentro del procesador para ejecutar más de una instrucción por ciclo.
+El **paralelismo por múltiples unidades funcionales** ocurre cuando un procesador dispone de varias unidades internas de ejecución. Esto permite que instrucciones independientes puedan ejecutarse de forma simultánea o solapada, siempre que usen recursos distintos.
 
-### Ejemplos de unidades funcionales
-- ALU
-- FPU
-- Unidad de saltos
-- Unidad load/store
+Por ejemplo, un procesador moderno puede contar con:
 
-### Arquitecturas relacionadas
-- Superescalar
-- VLIW
+- ALU entera
+- unidad de multiplicación/división
+- unidad de carga y almacenamiento
+- unidad de punto flotante
+- unidad de saltos
+- unidad SIMD o vectorial
+
+La idea principal es que no todas las instrucciones usan el mismo hardware. Por ello, si dos instrucciones no dependen entre sí y requieren unidades distintas, el procesador puede aprovechar mejor sus recursos internos.
+
+### Ejemplo en x86
+
+```asm
+add  eax, ebx        ; usa una ALU entera
+mov  ecx, [rsi]      ; usa una unidad de carga desde memoria
+imul edx, edi        ; usa una unidad de multiplicación
+```
+
+Cada instrucción usa una unidad funcional diferente:
+
+| Instrucción | Unidad funcional usada |
+|---|---|
+| `add eax, ebx` | ALU entera |
+| `mov ecx, [rsi]` | Unidad de carga / memoria |
+| `imul edx, edi` | Unidad de multiplicación |
+
+Si estas instrucciones son independientes, el procesador puede solapar su ejecución o incluso iniciar más de una operación en el mismo ciclo, dependiendo de su arquitectura interna.
+
+### Relación con SIMD
+
+La unidad SIMD o vectorial también puede considerarse una unidad funcional especializada. Sin embargo, SIMD representa un caso particular de paralelismo a nivel de datos, por lo que se explica con mayor detalle en una página separada.
+
+Para una explicación más detallada, revisar la página dedicada a [SIMD](./SIMD).
+
 
 ### Limitaciones
 Este tipo de paralelismo depende del ILP disponible en el programa y de las dependencias entre instrucciones.
