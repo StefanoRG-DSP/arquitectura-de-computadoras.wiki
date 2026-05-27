@@ -101,6 +101,7 @@ La memoria de datos se accede usando la dirección calculada por la ALU. Para `l
 ```text
 Dato leído = Mem[Dirección efectiva]
 ```
+<img width="2355" height="800" alt="image" src="https://github.com/user-attachments/assets/8963e44f-e3e9-4e3c-b2b5-d6c78a2ef738" />
 
 ### 3.5. Etapa WB: Write Back
 
