@@ -396,7 +396,7 @@ add $t2                  IF    ID    EX    MEM   WB
 #### g. Comparación de las tres versiones
 
 | Versión | Código clave | ¿Resuelve la dependencia? | Costo |
-|---|---|---:|---|
+|---|---|---|---|
 | Sin resolver | `lw` seguido inmediatamente por `add` | No | Produce hazard |
 | Resuelta sin reorganizar | `lw`, `nop`, `add` | Sí | Pierde un ciclo |
 | Resuelta reorganizando | `lw`, `sub`, `add` | Sí | No desperdicia el ciclo |
