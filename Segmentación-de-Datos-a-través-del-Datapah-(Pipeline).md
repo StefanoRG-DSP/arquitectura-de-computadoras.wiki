@@ -499,7 +499,5 @@ La superescalaridad exige más hardware, porque se requieren más unidades de ej
 ## 15. Referencias
 
 1. Patterson, D. A., & Hennessy, J. L. (2016). *Computer Organization and Design: The Hardware/Software Interface*. Morgan Kaufmann.
-2. Department of Computer Science, Florida State University. *Lecture 8: Pipelining Datapath and Control*.
-3. Department of Computer Science, Florida State University. *Lecture 9: Pipelining Datapath and Control*.
-4. MIPS Technologies. *MIPS® Architecture for Programmers Volume II-A: The MIPS32® Instruction Set Manual, Revision 6.06*.  
+2. MIPS Technologies. *MIPS® Architecture for Programmers Volume II-A: The MIPS32® Instruction Set Manual, Revision 6.06*.  
   https://s3-eu-west-1.amazonaws.com/downloads-mips/documents/MD00086-2B-MIPS32BIS-AFP-6.06.pdf
