@@ -92,6 +92,7 @@ Dirección efectiva = contenido($rs) + immed
 ```
 
 Para `lw`, esta dirección se usará en la etapa MEM para leer la memoria de datos.
+<img width="2348" height="900" alt="image" src="https://github.com/user-attachments/assets/d916ce92-3b2d-4b94-bef1-1b68b44b39cd" />
 
 ### 3.4. Etapa MEM: Memory Access
 
