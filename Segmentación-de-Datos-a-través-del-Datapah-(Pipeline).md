@@ -309,16 +309,6 @@ La instrucción `add` necesita el valor de `$t0`, pero ese valor recién está d
 
 ## 4. Visualización del problema en el pipeline
 
-Suponiendo un pipeline clásico de cinco etapas:
-
-```text
-IF  = búsqueda de instrucción
-ID  = decodificación / lectura de registros
-EX  = ejecución
-MEM = acceso a memoria
-WB  = escritura de resultado
-```
-
 La secuencia problemática puede verse así:
 
 ```text
@@ -410,36 +400,11 @@ add $t2                  IF    ID    EX    MEM   WB
 
 | Versión | Código clave | ¿Resuelve la dependencia? | Costo |
 |---|---|---:|---|
-| Sin resolver | `lw` seguido inmediatamente por `add` | No | Puede producir hazard |
+| Sin resolver | `lw` seguido inmediatamente por `add` | No | Produce hazard |
 | Resuelta sin reorganizar | `lw`, `nop`, `add` | Sí | Pierde un ciclo |
 | Resuelta reorganizando | `lw`, `sub`, `add` | Sí | No desperdicia el ciclo |
 
 ---
-
-## 8. Resumen conceptual
-
-Una dependencia de datos ocurre cuando una instrucción necesita un dato producido por una instrucción anterior.
-
-En este ejemplo:
-
-```asm
-lw   $t0, 0($a0)
-add  $t2, $t0, $a3
-```
-
-la instrucción `add` depende del valor cargado por `lw`.
-
-Hay dos formas simples de resolverlo:
-
-```text
-Sin reorganizar:
-lw  -> nop -> instrucción dependiente
-
-Con reorganización:
-lw  -> instrucción independiente -> instrucción dependiente
-```
-
-La reorganización solo es válida si la instrucción movida no cambia el resultado del programa. Es decir, la instrucción movida no debe depender del dato cargado ni modificar registros que se necesiten antes de tiempo.
 
 
 2. **A nivel de procesador**: mecanismos de hardware como *forwarding* y *stalling*.
