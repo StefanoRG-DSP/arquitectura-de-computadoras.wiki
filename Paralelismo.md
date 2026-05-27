@@ -18,7 +18,7 @@ Una arquitectura de 64 bits puede operar naturalmente con datos de hasta 64 bits
 ### Limitaciones
 Actualmente, el valor típico máximo en arquitecturas de propósito general es 64 bits, aunque existen extensiones vectoriales que permiten operar sobre registros más anchos.
 
-## 2. Paralelismo por pipeline
+## 2. Paralelismo a nivel de instrucción mediante pipeline
 
 ### Definición
 El pipeline divide la ejecución de una instrucción en varias etapas, permitiendo que distintas instrucciones estén en diferentes fases al mismo tiempo.
