@@ -77,7 +77,7 @@ Si estas instrucciones son independientes, el procesador puede solapar su ejecuc
 
 La unidad SIMD o vectorial también puede considerarse una unidad funcional especializada. Sin embargo, SIMD representa un caso particular de paralelismo a nivel de datos, por lo que se explica con mayor detalle en una página separada.
 
-Para una explicación más detallada, revisar la página dedicada a [SIMD](./SIMD).
+Para una explicación más detallada, revisar la página dedicada a [SIMD](https://github.com/Stefano1511/arquitectura-de-computadoras/wiki/SIMD-(Single-Instruction-Multiple-Data)).
 
 
 ### Limitaciones
