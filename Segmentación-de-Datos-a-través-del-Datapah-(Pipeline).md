@@ -32,7 +32,7 @@ De forma general, cada instrucción puede dividirse en cinco etapas:
 4. **Memory Access (MEM)**: acceso a memoria, si la instrucción lo requiere.
 5. **Write Back (WB)**: escritura del resultado en el banco de registros.
 
-<img width="1818" height="900" alt="image" src="https://github.com/user-attachments/assets/8004cbcc-abcc-4664-87ba-1e24c9e08e68" />
+<img width="1818" height="700" alt="image" src="https://github.com/user-attachments/assets/8004cbcc-abcc-4664-87ba-1e24c9e08e68" />
 
 ## 2. Datapath segmentado o *pipelined datapath*
 
@@ -48,7 +48,7 @@ Los registros intermedios típicos son:
 | `ID/EX` | ID y EX | Guarda operandos, inmediato extendido y señales de control. |
 | `EX/MEM` | EX y MEM | Guarda resultado de la ALU, datos para memoria y señales de control. |
 | `MEM/WB` | MEM y WB | Guarda el dato leído de memoria o el resultado de la ALU para escritura final. |
-<img width="2307" height="1000" alt="image" src="https://github.com/user-attachments/assets/59d8fb93-c4a3-477d-a9c1-eec15c6422fe" />
+<img width="2307" height="700" alt="image" src="https://github.com/user-attachments/assets/59d8fb93-c4a3-477d-a9c1-eec15c6422fe" />
 
 La segmentación permite que varias instrucciones estén activas simultáneamente, cada una en una etapa distinta del datapath.
 
@@ -76,12 +76,12 @@ Formato de campos:
 ### 3.1. Etapa IF: Instruction Fetch
 
 En esta etapa, el procesador usa el valor del **PC** para acceder a la memoria de instrucciones y obtener la instrucción actual. En paralelo, se calcula `PC + 4` para apuntar a la siguiente instrucción.
-<img width="2332" height="900" alt="image" src="https://github.com/user-attachments/assets/d405957e-b8e9-4e1e-a737-0a49eb331969" />
+<img width="2332" height="700" alt="image" src="https://github.com/user-attachments/assets/d405957e-b8e9-4e1e-a737-0a49eb331969" />
 
 ### 3.2. Etapa ID: Instruction Decode
 
 En esta etapa, la instrucción se decodifica y se leen los registros indicados por sus campos. Para una instrucción `lw`, se lee el registro base `$rs`. Además, el inmediato de 16 bits se extiende a 32 bits mediante extensión de signo.
-<img width="2350" height="900" alt="image" src="https://github.com/user-attachments/assets/3d993421-3468-45fd-9fb1-d772ec6b4ba4" />
+<img width="2350" height="700" alt="image" src="https://github.com/user-attachments/assets/3d993421-3468-45fd-9fb1-d772ec6b4ba4" />
 
 ### 3.3. Etapa EX: Execute
 
@@ -92,7 +92,7 @@ Dirección efectiva = contenido($rs) + immed
 ```
 
 Para `lw`, esta dirección se usará en la etapa MEM para leer la memoria de datos.
-<img width="2348" height="900" alt="image" src="https://github.com/user-attachments/assets/d916ce92-3b2d-4b94-bef1-1b68b44b39cd" />
+<img width="2348" height="700" alt="image" src="https://github.com/user-attachments/assets/d916ce92-3b2d-4b94-bef1-1b68b44b39cd" />
 
 ### 3.4. Etapa MEM: Memory Access
 
@@ -101,7 +101,7 @@ La memoria de datos se accede usando la dirección calculada por la ALU. Para `l
 ```text
 Dato leído = Mem[Dirección efectiva]
 ```
-<img width="2355" height="800" alt="image" src="https://github.com/user-attachments/assets/8963e44f-e3e9-4e3c-b2b5-d6c78a2ef738" />
+<img width="2355" height="700" alt="image" src="https://github.com/user-attachments/assets/8963e44f-e3e9-4e3c-b2b5-d6c78a2ef738" />
 
 ### 3.5. Etapa WB: Write Back
 
@@ -110,6 +110,7 @@ El dato leído desde memoria se escribe en el registro destino `$rt`.
 ```text
 $rt <- Dato leído
 ```
+<img width="2350" height="700" alt="image" src="https://github.com/user-attachments/assets/55b83036-71c6-48df-ab8c-bb246a581a74" />
 
 ## 4. Concepto de segmentación en el camino de datos
 
