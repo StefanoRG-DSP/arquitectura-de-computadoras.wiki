@@ -233,6 +233,215 @@ La instrucción `sub` necesita el nuevo valor de `$s0`, pero este valor puede no
 Las soluciones pueden aplicarse en dos niveles:
 
 1. **A nivel de compilador**: reordenamiento de instrucciones para reducir dependencias inmediatas.
+
+### Ejemplo
+## 1. Código en alto nivel
+
+Considere el siguiente código en C:
+
+```c
+int ejemplo(int *A, int b, int c, int d, int e) {
+    int x;
+    int y;
+    int z;
+
+    x = A[0];
+    y = b - c;
+    z = x + d;
+
+    return z + y + e;
+}
+```
+
+La dependencia de datos aparece porque `z` usa el valor de `x`, pero `x` se obtiene desde memoria:
+
+```c
+x = A[0];
+z = x + d;
+```
+
+En un pipeline MIPS clásico, una instrucción de carga (`lw`) no entrega el dato inmediatamente a la siguiente instrucción. Por eso, si una instrucción usa el dato justo después del `lw`, se produce un **load-use hazard**.
+
+---
+
+## 2. Asignación de registros
+
+Para el ejemplo, se usará la siguiente asignación de registros:
+
+```text
+$a0 = dirección base del arreglo A
+$a1 = b
+$a2 = c
+$a3 = d
+$t4 = e
+
+$t0 = x
+$t1 = y
+$t2 = z
+$v0 = valor de retorno
+```
+
+---
+
+## 3. Desensamblaje MIPS sin resolver la dependencia
+
+Una traducción directa del código de alto nivel podría ser:
+
+```asm
+lw   $t0, 0($a0)      # x = A[0]
+add  $t2, $t0, $a3    # z = x + d
+sub  $t1, $a1, $a2    # y = b - c
+add  $v0, $t2, $t1    # $v0 = z + y
+add  $v0, $v0, $t4    # $v0 = z + y + e
+jr   $ra              # retornar
+```
+
+El problema está en estas dos instrucciones consecutivas:
+
+```asm
+lw   $t0, 0($a0)      # produce $t0
+add  $t2, $t0, $a3    # consume $t0 inmediatamente
+```
+
+La instrucción `add` necesita el valor de `$t0`, pero ese valor recién está disponible después de la carga desde memoria. Por eso, esta versión puede generar una dependencia de datos.
+
+---
+
+## 4. Visualización del problema en el pipeline
+
+Suponiendo un pipeline clásico de cinco etapas:
+
+```text
+IF  = búsqueda de instrucción
+ID  = decodificación / lectura de registros
+EX  = ejecución
+MEM = acceso a memoria
+WB  = escritura de resultado
+```
+
+La secuencia problemática puede verse así:
+
+```text
+Ciclo:       1     2     3     4     5     6
+lw $t0       IF    ID    EX    MEM   WB
+add $t2            IF    ID    EX    MEM   WB
+```
+
+La instrucción `add` intenta usar `$t0` demasiado pronto. El valor cargado por `lw` todavía no está disponible cuando `add` lo necesita.
+
+---
+
+## 5. Solución A: resolver sin reorganizar instrucciones
+
+Si no se desea cambiar el orden de las instrucciones útiles, se puede insertar un `nop` entre la instrucción que produce el dato y la instrucción que lo consume.
+
+```asm
+lw   $t0, 0($a0)      # x = A[0]
+nop                   # espera por dependencia de datos
+add  $t2, $t0, $a3    # z = x + d
+sub  $t1, $a1, $a2    # y = b - c
+add  $v0, $t2, $t1    # $v0 = z + y
+add  $v0, $v0, $t4    # $v0 = z + y + e
+jr   $ra              # retornar
+```
+
+En esta versión, el `nop` introduce una burbuja en el pipeline:
+
+```text
+lw   ->   nop   ->   add
+```
+
+El `nop` evita que `add` use `$t0` antes de tiempo. Esta solución es correcta, pero desperdicia un ciclo.
+
+Visualmente:
+
+```text
+Ciclo:       1     2     3     4     5     6     7
+lw $t0       IF    ID    EX    MEM   WB
+nop                IF    ID    EX    MEM   WB
+add $t2                  IF    ID    EX    MEM   WB
+```
+
+---
+
+## 6. Solución B: resolver reorganizando instrucciones
+
+Una solución más eficiente consiste en mover una instrucción independiente entre `lw` y `add`.
+
+En este caso, la instrucción:
+
+```asm
+sub  $t1, $a1, $a2    # y = b - c
+```
+
+no depende de `$t0`. Por lo tanto, puede colocarse entre `lw` y `add`.
+
+El código reorganizado queda así:
+
+```asm
+lw   $t0, 0($a0)      # x = A[0]
+sub  $t1, $a1, $a2    # y = b - c
+add  $t2, $t0, $a3    # z = x + d
+add  $v0, $t2, $t1    # $v0 = z + y
+add  $v0, $v0, $t4    # $v0 = z + y + e
+jr   $ra              # retornar
+```
+
+En esta versión, la instrucción `sub` ocupa el lugar donde antes estaba el `nop`:
+
+```text
+lw   ->   sub   ->   add
+```
+
+Así, el procesador ejecuta una instrucción útil mientras el dato cargado por `lw` queda disponible.
+
+Visualmente:
+
+```text
+Ciclo:       1     2     3     4     5     6     7
+lw $t0       IF    ID    EX    MEM   WB
+sub $t1            IF    ID    EX    MEM   WB
+add $t2                  IF    ID    EX    MEM   WB
+```
+
+---
+
+## 7. Comparación de las tres versiones
+
+| Versión | Código clave | ¿Resuelve la dependencia? | Costo |
+|---|---|---:|---|
+| Sin resolver | `lw` seguido inmediatamente por `add` | No | Puede producir hazard |
+| Resuelta sin reorganizar | `lw`, `nop`, `add` | Sí | Pierde un ciclo |
+| Resuelta reorganizando | `lw`, `sub`, `add` | Sí | No desperdicia el ciclo |
+
+---
+
+## 8. Resumen conceptual
+
+Una dependencia de datos ocurre cuando una instrucción necesita un dato producido por una instrucción anterior.
+
+En este ejemplo:
+
+```asm
+lw   $t0, 0($a0)
+add  $t2, $t0, $a3
+```
+
+la instrucción `add` depende del valor cargado por `lw`.
+
+Hay dos formas simples de resolverlo:
+
+```text
+Sin reorganizar:
+lw  -> nop -> instrucción dependiente
+
+Con reorganización:
+lw  -> instrucción independiente -> instrucción dependiente
+```
+
+La reorganización solo es válida si la instrucción movida no cambia el resultado del programa. Es decir, la instrucción movida no debe depender del dato cargado ni modificar registros que se necesiten antes de tiempo.
+
+
 2. **A nivel de procesador**: mecanismos de hardware como *forwarding* y *stalling*.
 
 ### 10.1. Reordenamiento de instrucciones
