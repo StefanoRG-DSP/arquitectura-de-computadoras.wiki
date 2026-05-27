@@ -402,9 +402,7 @@ add $t2                  IF    ID    EX    MEM   WB
 | Resuelta reorganizando | `lw`, `sub`, `add` | Sí | No desperdicia el ciclo |
 
 ---
-
-
-10.2. **A nivel de procesador**: mecanismos de hardware como *forwarding* y *stalling*.
+### 10.2. **A nivel de procesador**: mecanismos de hardware como *forwarding* y *stalling*.
 
 ### Forwarding
 
