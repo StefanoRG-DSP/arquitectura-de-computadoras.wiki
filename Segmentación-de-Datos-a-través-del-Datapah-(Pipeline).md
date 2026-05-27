@@ -443,7 +443,7 @@ La instrucción `and` necesita el valor cargado por `lw`. Como el dato aún no e
 
 Un *stall* detiene temporalmente el avance de una o más instrucciones para preservar la corrección del programa. 
 
-Un stall o burbuja no siempre es un `nop` escrito en el código. Si el compilador o el programador inserta una espera explícita, esta suele aparecer como una instrucción `nop`. En cambio, si el procesador detecta el riesgo automáticamente, puede insertar una burbuja interna en el pipeline sin que exista un `nop` visible en el programa. En ambos casos, el efecto es similar: se pierde un ciclo en el que no se realiza trabajo útil.
+Un *stall* o burbuja no siempre es un `nop` escrito en el código. Si el compilador o el programador inserta una espera explícita, esta suele aparecer como una instrucción `nop`. En cambio, si el procesador detecta el riesgo automáticamente, puede insertar una burbuja interna en el pipeline sin que exista un `nop` visible en el programa. En ambos casos, el efecto es similar: se pierde un ciclo en el que no se realiza trabajo útil.
 
 ## 11. Riesgos de control
 
