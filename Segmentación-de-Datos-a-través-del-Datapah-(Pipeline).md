@@ -408,7 +408,7 @@ add $t2                  IF    ID    EX    MEM   WB
 
 El *forwarding* consiste en detectar dependencias entre instrucciones consecutivas y crear rutas alternativas para reenviar el resultado directamente desde una etapa avanzada del pipeline hacia una etapa anterior que lo necesita.
 
-<img width="2308" height="700" alt="image" src="https://github.com/user-attachments/assets/7c808544-96dc-45e2-a54a-684c529626c9" />
+<img width="2308" height="500" alt="image" src="https://github.com/user-attachments/assets/7c808544-96dc-45e2-a54a-684c529626c9" />
 
 
 La idea clave es que no siempre es necesario esperar hasta la etapa WB. Si el resultado ya fue calculado por la ALU, puede reenviarse directamente a una instrucción posterior.
