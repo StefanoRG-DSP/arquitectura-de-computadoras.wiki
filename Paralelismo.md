@@ -38,6 +38,7 @@ No se reduce necesariamente el tiempo de ejecución de una instrucción individu
 - Riesgos estructurales
 - Riesgos de control
 
+[Segmentación de Datos a través del Datapath](https://github.com/Stefano1511/arquitectura-de-computadoras/wiki/Segmentaci%C3%B3n-de-Datos-a-trav%C3%A9s-del-Datapah-(Pipeline))
 ## 3. Paralelismo por múltiples unidades funcionales
 
 ### Definición
