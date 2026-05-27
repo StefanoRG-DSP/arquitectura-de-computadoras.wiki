@@ -48,7 +48,7 @@ Los registros intermedios típicos son:
 | `ID/EX` | ID y EX | Guarda operandos, inmediato extendido y señales de control. |
 | `EX/MEM` | EX y MEM | Guarda resultado de la ALU, datos para memoria y señales de control. |
 | `MEM/WB` | MEM y WB | Guarda el dato leído de memoria o el resultado de la ALU para escritura final. |
-<img width="2307" height="1020" alt="image" src="https://github.com/user-attachments/assets/59d8fb93-c4a3-477d-a9c1-eec15c6422fe" />
+<img width="2307" height="1000" alt="image" src="https://github.com/user-attachments/assets/59d8fb93-c4a3-477d-a9c1-eec15c6422fe" />
 
 La segmentación permite que varias instrucciones estén activas simultáneamente, cada una en una etapa distinta del datapath.
 
