@@ -32,6 +32,8 @@ De forma general, cada instrucción puede dividirse en cinco etapas:
 4. **Memory Access (MEM)**: acceso a memoria, si la instrucción lo requiere.
 5. **Write Back (WB)**: escritura del resultado en el banco de registros.
 
+<img width="1818" height="1125" alt="image" src="https://github.com/user-attachments/assets/8004cbcc-abcc-4664-87ba-1e24c9e08e68" />
+
 ## 2. Datapath segmentado o *pipelined datapath*
 
 En una arquitectura MIPS simplificada, todas las instrucciones se representan mediante palabras de 32 bits. Por ello, el contador de programa (**PC**) normalmente se incrementa en 4 después de cada instrucción.
