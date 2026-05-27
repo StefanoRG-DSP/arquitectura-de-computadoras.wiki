@@ -354,7 +354,7 @@ add $t2                  IF    ID    EX    MEM   WB
 
 ---
 
-## 6. Solución B: resolver reorganizando instrucciones
+#### 6. Solución B: resolver reorganizando instrucciones
 
 Una solución más eficiente consiste en mover una instrucción independiente entre `lw` y `add`.
 
@@ -396,7 +396,7 @@ add $t2                  IF    ID    EX    MEM   WB
 
 ---
 
-## 7. Comparación de las tres versiones
+#### 7. Comparación de las tres versiones
 
 | Versión | Código clave | ¿Resuelve la dependencia? | Costo |
 |---|---|---:|---|
