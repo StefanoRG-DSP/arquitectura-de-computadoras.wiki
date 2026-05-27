@@ -17,7 +17,6 @@ Bienvenidos al curso de Arquitectura de Computadoras. El material desarrollado e
 | SIMD                          | [Link](SIMD-(Single-Instruction-Multiple-Data))             |
 | Jerarquía de Memoria (Memoria Caché)| [Link](Jerarquía--de-Memoria-(Memoria-Caché))                                             
 | Memoria Virtual|[Link](Memoria-Virtual)
-| Paralelismo|
 
 ## Material adicional sobre Python
 La lectura de los siguientes cuadernos servirán como material auxiliar para aprender a medir tiempos de ejecución de las funciones implementadas en los laboratorios del curso:
