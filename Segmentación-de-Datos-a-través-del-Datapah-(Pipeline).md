@@ -76,6 +76,7 @@ Formato de campos:
 ### 3.1. Etapa IF: Instruction Fetch
 
 En esta etapa, el procesador usa el valor del **PC** para acceder a la memoria de instrucciones y obtener la instrucción actual. En paralelo, se calcula `PC + 4` para apuntar a la siguiente instrucción.
+<img width="2332" height="1000" alt="image" src="https://github.com/user-attachments/assets/d405957e-b8e9-4e1e-a737-0a49eb331969" />
 
 ### 3.2. Etapa ID: Instruction Decode
 
