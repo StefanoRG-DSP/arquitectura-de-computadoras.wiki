@@ -330,23 +330,10 @@ La superescalaridad exige más hardware, porque se requieren más unidades de ej
 | Supersegmentación | Dividir el pipeline en etapas más pequeñas. | Mayor frecuencia y más solapamiento temporal. | Mayor penalidad ante stalls y saltos. |
 | Superescalaridad | Ejecutar varias instrucciones por ciclo. | Paralelismo explícito entre instrucciones. | Más hardware y detección de dependencias. |
 
-## 15. Ideas clave
-
-- Una instrucción puede dividirse en cinco etapas: IF, ID, EX, MEM y WB.
-- El pipeline permite que varias instrucciones estén activas al mismo tiempo.
-- El pipeline mejora principalmente el throughput, no necesariamente la latencia individual de una instrucción.
-- La ganancia ideal del pipeline se aproxima al número de etapas, pero en la práctica es menor.
-- Los riesgos del pipeline pueden ser estructurales, de datos o de control.
-- El *forwarding* reduce esperas por dependencias de datos.
-- El *stalling* inserta burbujas cuando no es posible resolver una dependencia inmediatamente.
-- Los saltos condicionales generan riesgos de control porque modifican el flujo de ejecución.
-- La supersegmentación aumenta el número de etapas.
-- La superescalaridad permite ejecutar más de una instrucción por ciclo.
-
-## 16. Referencias
+## 15. Referencias
 
 1. Patterson, D. A., & Hennessy, J. L. (2016). *Computer Organization and Design: The Hardware/Software Interface*. Morgan Kaufmann.
 2. Department of Computer Science, Florida State University. *Lecture 8: Pipelining Datapath and Control*.
 3. Department of Computer Science, Florida State University. *Lecture 9: Pipelining Datapath and Control*.
-4. - MIPS Technologies. *MIPS® Architecture for Programmers Volume II-A: The MIPS32® Instruction Set Manual, Revision 6.06*.  
+4. MIPS Technologies. *MIPS® Architecture for Programmers Volume II-A: The MIPS32® Instruction Set Manual, Revision 6.06*.  
   https://s3-eu-west-1.amazonaws.com/downloads-mips/documents/MD00086-2B-MIPS32BIS-AFP-6.06.pdf
