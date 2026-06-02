@@ -447,34 +447,274 @@ Un *stall* o burbuja no siempre es un `nop` escrito en el código. Si el compila
 
 ## 11. Riesgos de control
 
-Los riesgos de control aparecen en instrucciones de salto, especialmente en saltos condicionales.
+Los **riesgos de control** (*control hazards*) ocurren cuando el flujo de ejecución del programa depende del resultado de una instrucción de salto, especialmente de una instrucción de salto condicional.
 
-Ejemplo:
+En un procesador segmentado, el problema aparece porque el procesador continúa trayendo instrucciones al pipeline antes de saber con certeza cuál será la siguiente instrucción correcta.
+
+Por ejemplo, en una ejecución secuencial normal, después de una instrucción ubicada en la dirección `40`, el procesador continuaría con la instrucción ubicada en la dirección `44`. Sin embargo, si la instrucción en la dirección `40` es un salto condicional, el siguiente valor del PC podría ser `44` o una dirección completamente distinta.
+
+Considere el siguiente ejemplo:
 
 ```asm
-40 beq $1, $3, 28
-44 and $12, $2, $5
-48 or  $13, $6, $2
-52 add $14, $2, $2
-72 lw  $4, 50($7)
+40  beq $1, $3, 28
+44  and $12, $2, $5
+48  or  $13, $6, $2
+52  add $14, $2, $2
+72  lw  $4, 50($7)
 ```
 
-La instrucción `beq` puede cambiar el valor del PC. El problema es que el procesador no sabe inmediatamente si debe continuar con la siguiente instrucción secuencial o saltar hacia la dirección objetivo.
+La instrucción:
 
-Para resolver este problema se pueden usar dos estrategias generales:
+```asm
+beq $1, $3, 28
+```
 
-1. **Detener el pipeline** hasta conocer el resultado de la condición.
-2. **Predecir el salto**, es decir, asumir si el salto será tomado o no tomado.
+compara los registros `$1` y `$3`. Si ambos registros son iguales, el salto se toma y el programa continúa en la dirección objetivo. En este caso, la dirección objetivo es `72`.
 
-### 11.1. Esperar la resolución del salto
+Si el salto **no se toma**, el programa continúa normalmente con las instrucciones siguientes:
 
-Si el procesador espera hasta saber si el salto se toma, se pierden varios ciclos. Esta estrategia es simple, pero reduce el rendimiento porque introduce burbujas en el pipeline.
+```asm
+44  and $12, $2, $5
+48  or  $13, $6, $2
+52  add $14, $2, $2
+```
 
-### 11.2. Predicción de saltos
+Si el salto **sí se toma**, esas instrucciones no deberían ejecutarse y el programa debería continuar en:
 
-La predicción de saltos intenta mantener ocupado el pipeline. El procesador predice si el salto será tomado o no tomado y continúa cargando instrucciones.
+```asm
+72  lw $4, 50($7)
+```
 
-Si la predicción es correcta, se evita perder ciclos. Si la predicción es incorrecta, las instrucciones cargadas especulativamente deben descartarse, lo que genera una penalidad.
+El problema es que, mientras el procesador evalúa si `$1 == $3`, el pipeline puede haber empezado a cargar instrucciones posteriores, como `and`, `or` y `add`. Si luego se descubre que el salto debía tomarse, esas instrucciones fueron cargadas incorrectamente y deben eliminarse del pipeline.
+
+A este proceso de eliminación de instrucciones incorrectas se le suele llamar **flush** o vaciado del pipeline.
+
+---
+
+### Caso 1: esperar hasta resolver el salto
+
+Una solución sencilla consiste en detener el pipeline hasta saber si el salto se toma o no. Esta estrategia evita ejecutar instrucciones incorrectas, pero desperdicia ciclos.
+
+Por ejemplo:
+
+```asm
+40  beq $1, $3, 28
+44  and $12, $2, $5
+48  or  $13, $6, $2
+52  add $14, $2, $2
+72  lw  $4, 50($7)
+```
+
+Si el procesador espera hasta resolver el `beq`, el pipeline podría comportarse así:
+
+| Instrucción | Ciclo 1 | Ciclo 2 | Ciclo 3 | Ciclo 4 | Ciclo 5 |
+|---|---|---|---|---|---|
+| `beq $1,$3,28` | IF | ID | EX | MEM | WB |
+| `and $12,$2,$5` |  |  |  |  | IF |
+| `or $13,$6,$2` |  |  |  |  |  |
+| `add $14,$2,$2` |  |  |  |  |  |
+| `lw $4,50($7)` |  |  |  |  |  |
+
+En este caso, el procesador no trae nuevas instrucciones hasta conocer el resultado del salto. La ventaja es que no se cargan instrucciones incorrectas. La desventaja es que el pipeline queda parcialmente vacío durante varios ciclos.
+
+Esta solución es correcta, pero poco eficiente.
+
+---
+
+### Caso 2: predecir que el salto no se toma
+
+Otra alternativa es asumir que el salto **no será tomado**. Entonces, después del `beq`, el procesador continúa trayendo las instrucciones secuenciales:
+
+```asm
+44  and $12, $2, $5
+48  or  $13, $6, $2
+52  add $14, $2, $2
+```
+
+El pipeline podría avanzar así:
+
+| Instrucción | Ciclo 1 | Ciclo 2 | Ciclo 3 | Ciclo 4 | Ciclo 5 | Ciclo 6 | Ciclo 7 | Ciclo 8 |
+|---|---|---|---|---|---|---|---|---|
+| `beq $1,$3,28` | IF | ID | EX | MEM | WB |  |  |  |
+| `and $12,$2,$5` |  | IF | ID | EX | MEM | WB |  |  |
+| `or $13,$6,$2` |  |  | IF | ID | EX | MEM | WB |  |
+| `add $14,$2,$2` |  |  |  | IF | ID | EX | MEM | WB |
+
+Si el salto efectivamente **no se toma**, la predicción fue correcta. En ese caso, el procesador aprovechó los ciclos y no perdió rendimiento.
+
+Sin embargo, si el salto **sí se toma**, entonces las instrucciones `and`, `or` y `add` no debían ejecutarse. Por tanto, deben descartarse del pipeline.
+
+En ese caso, el procesador debe corregir el PC y cargar la instrucción correcta:
+
+```asm
+72  lw $4, 50($7)
+```
+
+La penalidad aparece porque se invirtieron ciclos en traer y decodificar instrucciones que finalmente no eran válidas.
+
+Una forma de representar el error de predicción sería la siguiente:
+
+| Instrucción | Ciclo 1 | Ciclo 2 | Ciclo 3 | Ciclo 4 | Ciclo 5 | Ciclo 6 | Ciclo 7 | Ciclo 8 |
+|---|---|---|---|---|---|---|---|---|
+| `beq $1,$3,28` | IF | ID | EX | MEM | WB |  |  |  |
+| `and $12,$2,$5` |  | IF | ID | flush |  |  |  |  |
+| `or $13,$6,$2` |  |  | IF | flush |  |  |  |  |
+| `add $14,$2,$2` |  |  |  | flush |  |  |  |  |
+| `lw $4,50($7)` |  |  |  |  | IF | ID | EX | MEM |
+
+En esta tabla, el procesador predijo inicialmente que el salto no se tomaría y comenzó a traer las instrucciones ubicadas en las direcciones `44`, `48` y `52`. Cuando se confirma que el salto sí debía tomarse, esas instrucciones se eliminan y se empieza a cargar la instrucción correcta ubicada en la dirección `72`.
+
+---
+
+### Caso 3: predecir que el salto se toma
+
+También se puede asumir que el salto **sí será tomado**. En ese caso, el procesador intenta continuar desde la dirección objetivo del salto.
+
+Para el ejemplo:
+
+```asm
+40  beq $1, $3, 28
+```
+
+si el salto se toma, el procesador debería continuar en:
+
+```asm
+72  lw $4, 50($7)
+```
+
+Si la predicción fue correcta, se evita cargar instrucciones secuenciales innecesarias como:
+
+```asm
+44  and $12, $2, $5
+48  or  $13, $6, $2
+52  add $14, $2, $2
+```
+
+El comportamiento ideal, asumiendo que se conoce rápidamente la dirección objetivo, podría representarse así:
+
+| Instrucción | Ciclo 1 | Ciclo 2 | Ciclo 3 | Ciclo 4 | Ciclo 5 | Ciclo 6 | Ciclo 7 | Ciclo 8 |
+|---|---|---|---|---|---|---|---|---|
+| `beq $1,$3,28` | IF | ID | EX | MEM | WB |  |  |  |
+| `lw $4,50($7)` |  | IF | ID | EX | MEM | WB |  |  |
+
+Sin embargo, si la predicción fue incorrecta y el salto no debía tomarse, entonces el procesador tendrá que descartar las instrucciones traídas desde la dirección objetivo y regresar al flujo secuencial.
+
+En ese caso, la ejecución correcta debería continuar con:
+
+```asm
+44  and $12, $2, $5
+48  or  $13, $6, $2
+52  add $14, $2, $2
+```
+
+---
+
+### Comparación entre salto tomado y no tomado
+
+Para una instrucción condicional como:
+
+```asm
+beq $1, $3, 28
+```
+
+hay dos posibilidades:
+
+| Situación | Condición | Siguiente instrucción correcta |
+|---|---|---|
+| Salto no tomado | `$1 != $3` | Dirección `44` |
+| Salto tomado | `$1 == $3` | Dirección `72` |
+
+Por tanto, el riesgo de control aparece porque el procesador debe decidir qué valor tendrá el PC antes de conocer completamente el resultado de la comparación.
+
+---
+
+### Penalidad por predicción incorrecta
+
+Cuando el procesador predice incorrectamente el resultado de un salto, ocurre una penalidad. Esta penalidad corresponde a los ciclos perdidos por haber cargado instrucciones que no pertenecen al camino correcto de ejecución.
+
+Por ejemplo, si el procesador predice que el salto no se toma, puede cargar:
+
+```asm
+44  and $12, $2, $5
+48  or  $13, $6, $2
+52  add $14, $2, $2
+```
+
+Pero si luego se confirma que el salto sí debía tomarse, esas instrucciones deben eliminarse y reemplazarse por:
+
+```asm
+72  lw $4, 50($7)
+```
+
+Mientras más profundo sea el pipeline, mayor puede ser la penalidad de una predicción incorrecta, porque habrá más instrucciones parcialmente ejecutadas que deberán descartarse.
+
+---
+
+### Estrategias para reducir riesgos de control
+
+Existen varias estrategias para reducir el impacto de los riesgos de control:
+
+1. **Detener el pipeline hasta resolver el salto**
+
+   Es la estrategia más simple. El procesador espera hasta saber si el salto se toma o no. Evita errores, pero desperdicia ciclos.
+
+2. **Predicción estática de saltos**
+
+   El procesador usa una regla fija. Por ejemplo:
+
+   - asumir siempre que el salto no se toma;
+   - asumir siempre que el salto se toma;
+   - asumir que los saltos hacia atrás se toman, como ocurre frecuentemente en bucles.
+
+3. **Predicción dinámica de saltos**
+
+   El procesador usa información del comportamiento pasado de los saltos. Si un salto se tomó muchas veces antes, puede predecirse que volverá a tomarse.
+
+4. **Flush del pipeline**
+
+   Si se detecta que la predicción fue incorrecta, las instrucciones cargadas erróneamente se eliminan del pipeline.
+
+5. **Branch target buffer**
+
+   Algunos procesadores almacenan direcciones objetivo de saltos recientes para conocer rápidamente hacia dónde continuar si se predice que el salto será tomado.
+
+---
+
+### Ejemplo con un bucle
+
+Los riesgos de control son especialmente importantes en bucles. Considere:
+
+```asm
+loop:
+    add $2, $2, $3
+    sub $4, $4, $5
+    bne $4, $0, loop
+```
+
+La instrucción:
+
+```asm
+bne $4, $0, loop
+```
+
+salta nuevamente a `loop` si `$4` es distinto de cero.
+
+En un bucle, lo más frecuente es que el salto se tome muchas veces y solo deje de tomarse al final. Por eso, en este tipo de casos, predecir que el salto será tomado suele ser una buena estrategia.
+
+Por ejemplo, si el bucle se ejecuta 100 veces, el salto podría tomarse 99 veces y no tomarse solo una vez. Una predicción que asuma “tomado” acertaría la mayoría de las veces.
+
+Una representación simplificada sería:
+
+| Iteración | Resultado del `bne` | Predicción “tomado” | ¿Predicción correcta? |
+|---:|---|---|---|
+| 1 | Tomado | Tomado | Sí |
+| 2 | Tomado | Tomado | Sí |
+| ... | ... | ... | ... |
+| 99 | Tomado | Tomado | Sí |
+| 100 | No tomado | Tomado | No |
+
+Esto muestra por qué muchos procesadores favorecen mecanismos de predicción dinámica: el comportamiento histórico de un salto puede ser útil para anticipar su resultado futuro.
+
 
 ## 12. Supersegmentación
 
