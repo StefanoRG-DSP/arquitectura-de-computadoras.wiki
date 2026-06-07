@@ -15,8 +15,6 @@ Los hilos que pertenecen a un mismo proceso comparten varios recursos, como el s
 
 En C++, la forma estándar de crear hilos es mediante la clase `std::thread`, disponible en la cabecera `<thread>`. Esta clase permite ejecutar una función en un hilo independiente del flujo principal del programa.
 
-[↑](#contenidos)
-
 ## Beneficios
 
 * **Capacidad de respuesta:**
@@ -30,8 +28,6 @@ En C++, la forma estándar de crear hilos es mediante la clase `std::thread`, di
 
 * **Uso de arquitecturas multicore:**
   en procesadores con varios núcleos, diferentes hilos pueden ejecutarse simultáneamente en distintos núcleos físicos.
-
-[↑](#contenidos)
 
 # Funciones y conceptos básicos en C++
 
@@ -104,8 +100,6 @@ Para compilar:
 ```shell
 g++ ejemplo_secuencial.cpp -o ejemplo_secuencial
 ```
-
-[↑](#contenidos)
 
 ## 2. Crear un hilo con `std::thread`
 
