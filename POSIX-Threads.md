@@ -22,7 +22,7 @@ En estas arquitecturas hay una cantidad de _threads_ por procesador y eso permit
 
 # Funciones básicas del API
 
-El API y su uso puede variar según el sistema operativo que se use. Para los ejemplos que se van a presentar se hará uso del API para sistemas operativos basados en Linux, en específico, para Ubuntu 18.04, por medio de la librería `pthread.h`. El modelo de programacion con _pthreads_ utiliza [funciones propias](https://pubs.opengroup.org/onlinepubs/7908799/xsh/pthread.h.html) para poder ralizar la configuración de threads y la comunicación entre ellos.
+El API y su uso pueden variar según el sistema operativo que se use. Para los ejemplos que se van a presentar se hará uso del API para sistemas operativos basados en Linux, en específico, para Ubuntu, por medio de la librería `pthread.h`. El modelo de programación con _pthreads_ utiliza [funciones propias](https://pubs.opengroup.org/onlinepubs/7908799/xsh/pthread.h.html) para realizar la configuración de threads y la comunicación entre ellos.
 
 
 1. `pthread_create` 
