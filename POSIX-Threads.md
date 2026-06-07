@@ -1,45 +1,77 @@
 # Contenidos
+
 * ## [Introducción](#introducción-1)
-     * [Beneficios](#beneficios)
-* ## [Funciones básicas del API](#funciones-básicas-del-api-1)
+    * [Beneficios](#beneficios)
+* ## [Funciones y conceptos básicos en C++](#funciones-y-conceptos-básicos-en-c-1)
 * ## [Ejemplos](#ejemplos-1)
     * [Suma de vectores](#suma-de-vectores)
-    * [Producto interno](#producto-punto)
+    * [Producto punto](#producto-punto)
+
 # Introducción
 
-**POSIX threads**, por lo general llamados **pthreads**, es un modelo de ejecución en paralelo, que permite que un programa pueda controlar múltiples flujos de trabajo (_threads_) en simultáneo. Un _thread_ se compone de un _ID_, un _program counter_, un conjunto de registros, y una pila o _stack_. Los _threads_ comparten el segmento de código (**.text**), el segmento de datos (**.data**), y otros recursos del sistema operativo como archivos abiertos y señales, con otros _threads_ que estén **dentro del mismo proceso**. Por lo general, un proceso solo dispone de un _thread_, pero si despliega múltiples _threads_, podrá realizar más de una tarea en simultáneo. [↑](#contenidos)
+Los **threads**, o **hilos de ejecución**, permiten que un programa tenga múltiples flujos de trabajo ejecutándose de forma concurrente o paralela. Un _thread_ se compone de un identificador, un contador de programa, un conjunto de registros y una pila o _stack_. 
+
+Los hilos que pertenecen a un mismo proceso comparten varios recursos, como el segmento de código, las variables globales, la memoria dinámica y los archivos abiertos. Sin embargo, cada hilo tiene su propia pila de ejecución. Por lo tanto, cada hilo puede ejecutar una función distinta, pero también puede acceder a datos compartidos del programa.
+
+En C++, la forma estándar de crear hilos es mediante la clase `std::thread`, disponible en la cabecera `<thread>`. Esta clase permite ejecutar una función en un hilo independiente del flujo principal del programa.
+
+[↑](#contenidos)
 
 ## Beneficios
 
-* Capacidad de respuesta:
-Implementar una aplicación con varios _threads_ permite que el programa continue su ejecución incluso si parte de este está bloqueado, o está ejecutando una operación extensa. De esta forma se incrementa la capacidad de respuesta.
-* Compartir recursos:
-Por defecto, los _threads_ comparten memoria y otros recursos del proceso al que pertenecen. El beneficio de compartir el segmento de código y datos es que permite a la aplicación tener varios _threads_ trabajando dentro de un mismo espacio de direcciones.
-* Economía:
-Alojar memoria y recursos para crear un proceso es costoso. Como los _threads_ comparten recursos es menos costoso desplegar _threads_ y commutar entre estos.
-* Uso de arquitecturas de varios procesadores:
-En estas arquitecturas hay una cantidad de _threads_ por procesador y eso permite aumentar el paralelismo de la aplicación. 
+* **Capacidad de respuesta:**
+  usar varios hilos permite que un programa continúe ejecutándose incluso si una parte está bloqueada o realizando una operación extensa.
 
-# Funciones básicas del API
+* **Compartir recursos:**
+  los hilos de un mismo proceso comparten memoria y otros recursos. Esto permite que varios hilos trabajen sobre los mismos datos, aunque se debe tener cuidado con el acceso concurrente.
 
-El API y su uso pueden variar según el sistema operativo que se use. Para los ejemplos que se van a presentar se hará uso del API para sistemas operativos basados en Linux, en específico, para Ubuntu, por medio de la librería `pthread.h`. El modelo de programación con _pthreads_ utiliza [funciones propias](https://pubs.opengroup.org/onlinepubs/7908799/xsh/pthread.h.html) para realizar la configuración de threads y la comunicación entre ellos.
+* **Menor costo que crear procesos:**
+  crear un proceso completo suele ser más costoso que crear un hilo, porque cada proceso tiene su propio espacio de memoria.
 
+* **Uso de arquitecturas multicore:**
+  en procesadores con varios núcleos, diferentes hilos pueden ejecutarse simultáneamente en distintos núcleos físicos.
 
-1. `pthread_create` 
+[↑](#contenidos)
 
-Se emplea para crear un _thread_, en caso este sea creado de forma exitosa devolverá `0`. Imagine que su programa consta de dos funciones que tienen que ejecutar algo de forma permanente. 
+# Funciones y conceptos básicos en C++
 
-```c
-#include <stdio.h>
-#include <unistd.h>
+En C++ moderno, los hilos se manejan principalmente con la cabecera:
+
+```cpp
+#include <thread>
+```
+
+También se suele usar:
+
+```cpp
+#include <chrono>
+```
+
+para manejar pausas de tiempo, y:
+
+```cpp
+#include <iostream>
+```
+
+para mostrar mensajes en pantalla.
+
+## 1. Programa secuencial
+
+Imagine que se tienen dos funciones que deben ejecutar una tarea de forma permanente.
+
+```cpp
+#include <iostream>
+#include <thread>
+#include <chrono>
 
 void fun1()
 {
     int i = 0;
-    while (1)
+
+    while (true)
     {
-        sleep(1);
-        printf("fun1 iteración %d\n", i);
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+        std::cout << "fun1 iteración " << i << std::endl;
         i++;
     }
 }
@@ -47,10 +79,11 @@ void fun1()
 void fun2()
 {
     int i = 0;
-    while (1)
+
+    while (true)
     {
-        sleep(1);
-        printf("fun2 iteración %d\n", i);
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+        std::cout << "fun2 iteración " << i << std::endl;
         i++;
     }
 }
@@ -59,493 +92,576 @@ int main()
 {
     fun1();
     fun2();
+
     return 0;
 }
 ```
 
-Si usted compila el programa y lo ejecuta, notará que la función `fun2` nunca se ejecuta, pues el programa es puramente secuencial y `fun1` nunca termina de ejecutarse. Para poder usar las dos funciones en simultáneo se requiere de por lo menos un _thread_ que corra en simultáneo que la función principal, y para esto se hará uso de la función `pthread_create`. [↑](#contenidos)
+Si se compila y ejecuta este programa, se observará que `fun2` nunca se ejecuta. Esto ocurre porque `fun1` tiene un ciclo infinito. El programa queda atrapado ejecutando `fun1` y nunca llega a la llamada de `fun2`.
 
-```c
-int pthread_create(pthread_t *thread, const pthread_attr_t *attr, void *(*start_routine)(void*), void *arg)
-```
-Donde:
-
-* `thread` es un puntero a una variable `pthread_t`.
-* `attr` son los atributos del _thread_ dentro del proceso, en caso sea `NULL`, se emplearán los atributos por defecto.
-* `start_routine` es un puntero a una función que devuelve un `void*` y su argumento es un `void*`.
-* `arg` es un `void*` y se emplea para pasar argumentos a `start_routine`.
-
-El ejemplo quedaría de la siguiente forma:
-
-```c
-#include <stdio.h>
-#include <unistd.h>
-#include <pthread.h>
-
-void *fun1(void *arg)
-{
-    int i = 0;
-    while (1)
-    {
-        sleep(1);
-        printf("fun1 iteración %d\n", i);
-        i++;
-    }
-
-    return NULL;
-}
-
-void fun2()
-{
-    int i = 0;
-    while (1)
-    {
-        sleep(2);
-        printf("fun2 iteración %d\n", i);
-        i++;
-    }
-}
-
-int main()
-{
-    pthread_t pth;
-
-    pthread_create(&pth, NULL, fun1, NULL);
-
-    fun2();
-    return 0;
-}
-```
-Note que se ha agregado la cabecera `pthread.h` y que `fun1` ha sido modificada para que se ajuste al prototipo de `pthread_create`. Para crear el ejecutable deberá pasar la opción `pthread` al momento de la compilación, de la siguiente forma: 
+Para compilar:
 
 ```shell
-gcc ejemplo_pthread.c -pthread -o ejemplo_pthread
+g++ ejemplo_secuencial.cpp -o ejemplo_secuencial
 ```
 
-2. `pthread_self` 
+[↑](#contenidos)
 
-Devuelve el `ID` del _thread_. Por lo general, se emplea dentro de la función que se pasa al _thread_ durante su creación. Al modificar el ejemplo para que `fun1` indique el `ID` del _thread_ en cada iteración queda de la siguiente manera:
+## 2. Crear un hilo con `std::thread`
 
-```c
-#include <stdio.h>
-#include <unistd.h>
-#include <pthread.h>
+Para ejecutar una función en un hilo independiente se puede usar `std::thread`.
 
-void *fun1(void *arg)
+La forma básica es:
+
+```cpp
+std::thread nombre_del_hilo(funcion_a_ejecutar);
+```
+
+Por ejemplo:
+
+```cpp
+std::thread t1(fun1);
+```
+
+Esto crea un hilo llamado `t1` que ejecuta la función `fun1`.
+
+El ejemplo anterior puede modificarse de la siguiente manera:
+
+```cpp
+#include <iostream>
+#include <thread>
+#include <chrono>
+
+void fun1()
 {
     int i = 0;
-    while (1)
+
+    while (true)
     {
-        sleep(1);
-        printf("Saludos del pthread %lu en su iteración %d\n", pthread_self(), i);
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+        std::cout << "fun1 iteración " << i << std::endl;
         i++;
     }
-
-    return NULL;
 }
 
 void fun2()
 {
     int i = 0;
-    while (1)
+
+    while (true)
     {
-        sleep(2);
-        printf("fun2 iteración %d\n", i);
+        std::this_thread::sleep_for(std::chrono::seconds(2));
+        std::cout << "fun2 iteración " << i << std::endl;
         i++;
     }
 }
 
 int main()
 {
-    pthread_t pth;
-
-    pthread_create(&pth, NULL, fun1, NULL);
+    std::thread t1(fun1);
 
     fun2();
+
     return 0;
 }
 ```
-Las reglas de compilación para crear el ejecutable no cambian. [↑](#contenidos)
 
-3. `pthread_exit`
+En este caso, `fun1` se ejecuta en un hilo independiente, mientras que el hilo principal ejecuta `fun2`.
 
-Esta función se emplea para terminar la ejecución de la función asociada a determinado _thread_. Su argumento está relacionado con el función `pthread_join`. 
+Para compilar:
 
-```c
-void pthread_exit(void *value_ptr)
+```shell
+g++ ejemplo_thread.cpp -o ejemplo_thread -pthread
 ```
-Donde:
 
-* `value_ptr` es el un puntero asociado al valor que se espera devuelva la función que ejecuta el _thread_.
+La opción `-pthread` indica al compilador y al enlazador que el programa usará soporte para hilos.
 
-4. `pthread_join` 
+[↑](#contenidos)
 
-Esta función hace que tengamos que esperar hasta que el _thread_ indicado termine su actividad, en caso exitoso devuelve `0`. El ejemplo se modificará para que las funciones se detengan cuando los contadores cumplan determinada condición, en lugar de operar de forma permanente.
+## 3. Identificar un hilo con `std::this_thread::get_id()`
 
-```c
-#include <stdio.h>
-#include <unistd.h>
-#include <pthread.h>
+Cada hilo tiene un identificador. En C++ se puede obtener el identificador del hilo actual usando:
 
-void *fun1(void *arg)
+```cpp
+std::this_thread::get_id()
+```
+
+Por ejemplo:
+
+```cpp
+#include <iostream>
+#include <thread>
+#include <chrono>
+
+void fun1()
 {
     int i = 0;
+
+    while (true)
+    {
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+
+        std::cout << "Saludos del hilo "
+                  << std::this_thread::get_id()
+                  << " en su iteración " << i << std::endl;
+
+        i++;
+    }
+}
+
+void fun2()
+{
+    int i = 0;
+
+    while (true)
+    {
+        std::this_thread::sleep_for(std::chrono::seconds(2));
+        std::cout << "fun2 iteración " << i << std::endl;
+        i++;
+    }
+}
+
+int main()
+{
+    std::thread t1(fun1);
+
+    fun2();
+
+    return 0;
+}
+```
+
+En este programa, `fun1` muestra el identificador del hilo que la está ejecutando.
+
+[↑](#contenidos)
+
+## 4. Esperar un hilo con `join()`
+
+Cuando un programa crea un hilo, el programa principal puede terminar antes de que ese hilo termine su trabajo. Para evitar eso se usa `join()`.
+
+La función:
+
+```cpp
+t1.join();
+```
+
+hace que el programa espere hasta que el hilo `t1` termine.
+
+El siguiente ejemplo muestra qué ocurre cuando no se usa `join()` de forma adecuada.
+
+```cpp
+#include <iostream>
+#include <thread>
+#include <chrono>
+
+void fun1()
+{
+    int i = 0;
+
     while (i < 10)
     {
-        sleep(1);
-        printf("Saludos del pthread %lu en su iteración %d\n", pthread_self(), i);
+        std::this_thread::sleep_for(std::chrono::seconds(1));
+
+        std::cout << "Saludos del hilo "
+                  << std::this_thread::get_id()
+                  << " en su iteración " << i << std::endl;
+
         i++;
     }
-
-    return NULL;
 }
 
 void fun2()
 {
     int i = 0;
+
     while (i < 2)
     {
-        sleep(2);
-        printf("fun2 iteración %d\n", i);
+        std::this_thread::sleep_for(std::chrono::seconds(2));
+        std::cout << "fun2 iteración " << i << std::endl;
         i++;
     }
 }
 
 int main()
 {
-    pthread_t pth;
-
-    pthread_create(&pth, NULL, fun1, NULL);
+    std::thread t1(fun1);
 
     fun2();
+
+    t1.join();
+
     return 0;
 }
 ```
 
-Si usted compila y ejecuta el programa, notará que el programa termina su ejecución antes que `fun1` termine de hacer su trabajo. Esto ocurre, porque el programa principal termina luego de que `fun2` termina su trabajo. Para evitar eso se emplea la función `pthread_join`.[↑](#contenidos)
+En este caso, el hilo principal ejecuta `fun2`. Luego, mediante `t1.join()`, espera a que el hilo `t1` termine la ejecución de `fun1`.
 
-```c
-int pthread_join(pthread_t thread, void **value_ptr)
+Para compilar:
+
+```shell
+g++ ejemplo_join.cpp -o ejemplo_join -pthread
 ```
 
-Donde:
+[↑](#contenidos)
 
-* `thread` es el _thread_ que se desea esperar.
-* `value_ptr` es el valor que se pasó por referencia a la función `pthread_exit` y que se usa para devolver valores desde la función que ejecuta el _thread_.
+## 5. Finalización de un hilo
 
-El ejemplo queda de la siguiente forma:
+En C++, una función ejecutada por un hilo termina cuando llega al final de la función o cuando ejecuta un `return`.
 
-```c
-#include <stdio.h>
-#include <unistd.h>
-#include <pthread.h>
+Por ejemplo:
 
-void *fun1(void *arg)
+```cpp
+void tarea()
 {
-    int i = 0;
-    while (i < 10)
-    {
-        sleep(1);
-        printf("Saludos del pthread %lu en su iteración %d\n", pthread_self(), i);
-        i++;
-    }
-
-    return NULL;
-}
-
-void fun2()
-{
-    int i = 0;
-    while (i < 2)
-    {
-        sleep(2);
-        printf("fun2 iteración %d\n", i);
-        i++;
-    }
-}
-
-int main()
-{
-    pthread_t pth;
-
-    pthread_create(&pth, NULL, fun1, NULL);
-
-    fun2();
-
-    pthread_join(pth, NULL);
-
-    return 0;
+    std::cout << "Inicio de la tarea" << std::endl;
+    std::cout << "Fin de la tarea" << std::endl;
 }
 ```
-Con esta ligera modificación, luego de compilar y ejecutar el programa, usted debería observar que ahora las dos tareas se ejecutan hasta el final. Las reglas de compilación para crear el ejecutable son las mismas. [↑](#contenidos)
+
+Si esta función se ejecuta en un hilo, el hilo termina cuando la función `tarea` termina. Por eso, para los primeros ejemplos no es necesario usar una función especial de finalización.
+
+[↑](#contenidos)
 
 # Ejemplos
 
 ## Suma de vectores
 
-Suma de vectores con n _threads_.
+La suma de vectores es un ejemplo clásico para introducir paralelismo. Si se tienen dos vectores `v1` y `v2`, se desea obtener un tercer vector `v3` tal que:
 
-```c
-#include <stdio.h>
-#include <stdlib.h>
-#include <pthread.h>
-#include <sys/time.h>
+```text
+v3[i] = v1[i] + v2[i]
+```
 
-void print_vector(float *v, int size)
+El trabajo puede dividirse entre varios hilos. Cada hilo se encarga de una parte del vector.
+
+```cpp
+#include <iostream>
+#include <vector>
+#include <thread>
+#include <chrono>
+#include <cstdlib>
+
+struct ThreadInfo
 {
-    printf("\n");
-    for (int i = 0; i < size; i++)
-    {
-        printf("%f\n", v[i]);
-    }
-    printf("\n");
-}
-
-void init_vector(float *v, int size)
-{
-    for (int i = 0; i < size; i++)
-    {
-        v[i] = (float)i;
-    }
-}
-
-double calcularsegundos(struct timeval ti, struct timeval tf)
-{
-    return (tf.tv_sec - ti.tv_sec) + (tf.tv_usec - ti.tv_usec) / 1000000.0;
-}
-
-typedef struct th_info
-{
-    pthread_t thread;
-    int size;
     int id;
-    float *v1;
-    float *v2;
-    float *v3;
-} th_info;
+    int start;
+    int end;
+    const std::vector<float>* v1;
+    const std::vector<float>* v2;
+    std::vector<float>* v3;
+};
 
-void *pth_func(void *args)
+void init_vector(std::vector<float>& v)
 {
-    th_info *th_info_args = (th_info *)args;
-    struct timeval ti, tf;
-    gettimeofday(&ti, NULL);
-    for (int i = 0; i < th_info_args->size; i++)
+    for (int i = 0; i < static_cast<int>(v.size()); i++)
     {
-        th_info_args->v3[i] = th_info_args->v1[i] + th_info_args->v2[i];
-    }
-    gettimeofday(&tf, NULL);
-    double segundos = calcularsegundos(ti, tf);
-    printf("pth_func-%d: %lf segundos\n", th_info_args->id, segundos);
-    return NULL;
-}
-
-void parallel_vector_sum(float *v1, float *v2, float *v3, int tam, int ths)
-{
-    int size = (tam / ths);
-
-    th_info threads[ths];
-
-    for (int i = 0; i < ths; i++)
-    {
-        threads[i].size = size;
-        threads[i].id = i;
-        threads[i].v1 = v1 + i * size;
-        threads[i].v2 = v2 + i * size;
-        threads[i].v3 = v3 + i * size;
-    }
-
-    pth_func((void *)&threads[0]);
-
-    if (ths > 1)
-    {
-        for (size_t i = 1; i < ths; ++i)
-        {
-            pthread_create(&threads[i].thread, NULL, pth_func, (void *)&threads[i]);
-        }
-
-        for (size_t i = 1; i < ths; ++i)
-        {
-            pthread_join(threads[i].thread, NULL);
-        }
+        v[i] = static_cast<float>(i);
     }
 }
 
-int main(int argc, char **argv)
+void vector_sum(ThreadInfo info)
+{
+    auto inicio = std::chrono::high_resolution_clock::now();
+
+    for (int i = info.start; i < info.end; i++)
+    {
+        (*info.v3)[i] = (*info.v1)[i] + (*info.v2)[i];
+    }
+
+    auto fin = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double> tiempo = fin - inicio;
+
+    std::cout << "Hilo " << info.id
+              << ": " << tiempo.count() << " segundos" << std::endl;
+}
+
+void parallel_vector_sum(const std::vector<float>& v1,
+                         const std::vector<float>& v2,
+                         std::vector<float>& v3,
+                         int num_threads)
+{
+    int tam = static_cast<int>(v1.size());
+    int bloque = tam / num_threads;
+
+    std::vector<std::thread> threads;
+
+    for (int i = 0; i < num_threads; i++)
+    {
+        int start = i * bloque;
+        int end = (i == num_threads - 1) ? tam : start + bloque;
+
+        ThreadInfo info;
+        info.id = i;
+        info.start = start;
+        info.end = end;
+        info.v1 = &v1;
+        info.v2 = &v2;
+        info.v3 = &v3;
+
+        threads.emplace_back(vector_sum, info);
+    }
+
+    for (int i = 0; i < num_threads; i++)
+    {
+        threads[i].join();
+    }
+}
+
+int main(int argc, char* argv[])
 {
     if (argc != 3)
     {
-        printf("Usage: %s <tam> <ths>\n", argv[0]);
-        exit(-1);
+        std::cout << "Uso: " << argv[0] << " <tam> <num_threads>" << std::endl;
+        return 1;
     }
 
-    struct timeval ti, tf;
+    int tam = std::atoi(argv[1]);
+    int num_threads = std::atoi(argv[2]);
 
-    int tam = atoi(argv[1]);
+    if (tam <= 0 || num_threads <= 0)
+    {
+        std::cout << "El tamaño y el número de hilos deben ser positivos." << std::endl;
+        return 1;
+    }
 
-    int ths = atoi(argv[2]);
+    if (num_threads > tam)
+    {
+        num_threads = tam;
+    }
 
-    float *v1 = (float *)malloc(tam * sizeof(float));
-    float *v2 = (float *)malloc(tam * sizeof(float));
-    float *v3 = (float *)malloc(tam * sizeof(float));
+    std::vector<float> v1(tam);
+    std::vector<float> v2(tam);
+    std::vector<float> v3(tam);
 
-    // init vectores
-    init_vector(v1, tam);
-    init_vector(v2, tam);
+    init_vector(v1);
+    init_vector(v2);
 
-    gettimeofday(&ti, NULL);
-    parallel_vector_sum(v1, v2, v3, tam, ths);
-    gettimeofday(&tf, NULL);
+    auto inicio = std::chrono::high_resolution_clock::now();
 
-    double segundos = calcularsegundos(ti, tf);
-    printf("Main: %lf segundos\n", segundos);
+    parallel_vector_sum(v1, v2, v3, num_threads);
 
-    free(v1);
-    free(v2);
-    free(v3);
+    auto fin = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double> tiempo = fin - inicio;
+
+    std::cout << "Tiempo total: " << tiempo.count() << " segundos" << std::endl;
 
     return 0;
 }
 ```
+
 Para compilar:
+
 ```shell
-gcc sumavectpth.c -o sumavectpth -pthread 
+g++ suma_vectores_threads.cpp -o suma_vectores_threads -pthread
 ```
-En el [siguiente enlace](https://nbviewer.org/github/stefano-andre/sobre-python/blob/main/perfil-pthreads.ipynb) se presenta un perfil con pruebas para varios tamaños y número de _threads_. Observe como cambia el tiempo de ejecución según la cantidad de _threads_ y el tamaño de los vectores. [↑](#contenidos)
+
+Ejemplo de ejecución:
+
+```shell
+./suma_vectores_threads 10000000 4
+```
+
+En este ejemplo, el vector se divide en bloques. Si se usan cuatro hilos, cada hilo procesa aproximadamente una cuarta parte del vector.
+
+La instrucción:
+
+```cpp
+threads.emplace_back(vector_sum, info);
+```
+
+crea un nuevo hilo y le indica que debe ejecutar la función `vector_sum` usando como argumento la variable `info`.
+
+Luego:
+
+```cpp
+threads[i].join();
+```
+
+hace que el programa principal espere a que cada hilo termine.
+
+[↑](#contenidos)
 
 ## Producto punto
 
-Producto punto con n _threads_.
+El producto punto de dos vectores se define como:
 
-```c
-#include <stdio.h>
-#include <stdlib.h>
-#include <pthread.h>
-#include <sys/time.h>
+```text
+resultado = v1[0] * v2[0] + v1[1] * v2[1] + ... + v1[n-1] * v2[n-1]
+```
 
-void print_vector(double *v, int size)
+Este cálculo también puede dividirse entre varios hilos. Cada hilo calcula una suma parcial y luego el programa principal suma los resultados parciales.
+
+```cpp
+#include <iostream>
+#include <vector>
+#include <thread>
+#include <chrono>
+#include <cstdlib>
+
+struct ThreadInfo
 {
-    printf("\n");
-    for (int i = 0; i < size; i++)
-    {
-        printf("%lf\n", v[i]);
-    }
-    printf("\n");
-}
-
-void init_vector(double *v, int size)
-{
-    for (int i = 0; i < size; i++)
-    {
-        v[i] = (double)i;
-    }
-}
-
-double calcularsegundos(struct timeval ti, struct timeval tf)
-{
-    return (tf.tv_sec - ti.tv_sec) + (tf.tv_usec - ti.tv_usec) / 1000000.0;
-}
-
-typedef struct th_info
-{
-    pthread_t thread;
-    int size;
     int id;
-    double *v1;
-    double *v2;
-    double pint;
-} th_info;
+    int start;
+    int end;
+    const std::vector<double>* v1;
+    const std::vector<double>* v2;
+    double partial_result;
+};
 
-void *pth_func(void *args)
+void init_vector(std::vector<double>& v)
 {
-    double pint = 0.0;
-    th_info *th_info_args = (th_info *)args;
-    struct timeval ti, tf;
-    gettimeofday(&ti, NULL);
-    for (int i = 0; i < th_info_args->size; i++)
+    for (int i = 0; i < static_cast<int>(v.size()); i++)
     {
-        pint += th_info_args->v1[i] * th_info_args->v2[i];
+        v[i] = static_cast<double>(i);
     }
-    th_info_args->pint = pint;
-    gettimeofday(&tf, NULL);
-    double segundos = calcularsegundos(ti,tf);
-    printf("pth_func-%d: %lf segundos\n", th_info_args->id, segundos);
-    return NULL;
 }
 
-double parallel_prod_int(double *v1, double *v2, int tam, int ths)
+void partial_dot_product(ThreadInfo* info)
 {
-    int size = (tam / ths);
+    auto inicio = std::chrono::high_resolution_clock::now();
 
-    th_info threads[ths];
+    double suma = 0.0;
 
-    for (int i = 0; i < ths; i++)
+    for (int i = info->start; i < info->end; i++)
     {
-        threads[i].size = size;
-        threads[i].id = i;
-        threads[i].v1 = v1 + i * size;
-        threads[i].v2 = v2 + i * size;
+        suma += (*(info->v1))[i] * (*(info->v2))[i];
     }
 
-    pth_func((void *)&threads[0]);
+    info->partial_result = suma;
 
-    if (ths > 1)
-    {
-        for (int i = 1; i < ths; ++i)
-        {
-            pthread_create(&threads[i].thread, NULL, pth_func, (void *)&threads[i]);
-        }
+    auto fin = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double> tiempo = fin - inicio;
 
-        for (int i = 1; i < ths; ++i)
-        {
-            pthread_join(threads[i].thread, NULL);
-        }
-    }
-
-    float pint = 0.0;
-
-    for (int i = 0; i < ths; i++)
-    {
-        pint += threads[i].pint;
-    }
-
-    return pint;
+    std::cout << "Hilo " << info->id
+              << ": " << tiempo.count() << " segundos" << std::endl;
 }
 
-int main(int argc, char **argv)
+double parallel_dot_product(const std::vector<double>& v1,
+                            const std::vector<double>& v2,
+                            int num_threads)
+{
+    int tam = static_cast<int>(v1.size());
+    int bloque = tam / num_threads;
+
+    std::vector<std::thread> threads;
+    std::vector<ThreadInfo> info(num_threads);
+
+    for (int i = 0; i < num_threads; i++)
+    {
+        int start = i * bloque;
+        int end = (i == num_threads - 1) ? tam : start + bloque;
+
+        info[i].id = i;
+        info[i].start = start;
+        info[i].end = end;
+        info[i].v1 = &v1;
+        info[i].v2 = &v2;
+        info[i].partial_result = 0.0;
+
+        threads.emplace_back(partial_dot_product, &info[i]);
+    }
+
+    for (int i = 0; i < num_threads; i++)
+    {
+        threads[i].join();
+    }
+
+    double resultado = 0.0;
+
+    for (int i = 0; i < num_threads; i++)
+    {
+        resultado += info[i].partial_result;
+    }
+
+    return resultado;
+}
+
+int main(int argc, char* argv[])
 {
     if (argc != 3)
     {
-        printf("Usage: %s <tam> <ths>\n", argv[0]);
-        exit(-1);
+        std::cout << "Uso: " << argv[0] << " <tam> <num_threads>" << std::endl;
+        return 1;
     }
 
-    struct timeval ti, tf;
+    int tam = std::atoi(argv[1]);
+    int num_threads = std::atoi(argv[2]);
 
-    int tam = atoi(argv[1]);
+    if (tam <= 0 || num_threads <= 0)
+    {
+        std::cout << "El tamaño y el número de hilos deben ser positivos." << std::endl;
+        return 1;
+    }
 
-    int ths = atoi(argv[2]);
+    if (num_threads > tam)
+    {
+        num_threads = tam;
+    }
 
-    double *v1 = (double *)malloc(tam * sizeof(double));
-    double *v2 = (double *)malloc(tam * sizeof(double));
+    std::vector<double> v1(tam);
+    std::vector<double> v2(tam);
 
-    // init vectores
-    init_vector(v1, tam);
-    init_vector(v2, tam);
+    init_vector(v1);
+    init_vector(v2);
 
-    double pint = 0.0;
+    auto inicio = std::chrono::high_resolution_clock::now();
 
-    gettimeofday(&ti, NULL);
-    pint = parallel_prod_int(v1, v2, tam, ths);
-    gettimeofday(&tf, NULL);
+    double resultado = parallel_dot_product(v1, v2, num_threads);
 
-    double segundos = calcularsegundos(ti, tf);
-    printf("Result: %g\n", pint);
-    printf("Main: %lf segundos\n", segundos);
+    auto fin = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double> tiempo = fin - inicio;
 
-    free(v1);
-    free(v2);
+    std::cout << "Resultado: " << resultado << std::endl;
+    std::cout << "Tiempo total: " << tiempo.count() << " segundos" << std::endl;
 
     return 0;
 }
 ```
-Las reglas de compilación son las mismas que para el ejemplo anterior. También se sugiere realizar el mismo análisis. Se recomienda, a manera de ejercicio, realizar un perfil similar al ejemplo anterior. [↑](#contenidos)
+
+Para compilar:
+
+```shell
+g++ producto_punto_threads.cpp -o producto_punto_threads -pthread
+```
+
+Ejemplo de ejecución:
+
+```shell
+./producto_punto_threads 10000000 4
+```
+
+En este ejemplo, cada hilo calcula una parte del producto punto. El resultado parcial de cada hilo se guarda en el campo `partial_result`. Después de que todos los hilos terminan, el programa principal suma esos resultados parciales.
+
+Este ejemplo es útil para mostrar que no siempre basta con dividir el trabajo. También se necesita una etapa final donde se combinan los resultados calculados por cada hilo.
+
+[↑](#contenidos)
+
+# Comentarios finales
+
+En estos ejemplos se ha usado `std::thread` porque permite introducir programación con hilos en C++ sin depender directamente de la sintaxis de POSIX Threads. Internamente, en sistemas Linux, la implementación puede apoyarse en mecanismos del sistema operativo para crear y planificar hilos, pero para el estudiante el uso de `std::thread` resulta más directo.
+
+Los puntos más importantes son:
+
+* un programa secuencial ejecuta una función después de otra;
+* un programa con hilos puede ejecutar varias funciones de forma concurrente;
+* `std::thread` permite crear un hilo;
+* `join()` permite esperar a que un hilo termine;
+* los hilos de un mismo proceso comparten memoria;
+* si varios hilos modifican datos compartidos, pueden aparecer condiciones de carrera;
+* el paralelismo real depende de la cantidad de núcleos disponibles y de cómo el sistema operativo planifique los hilos.
+
+Para analizar el comportamiento de los programas se recomienda ejecutar los ejemplos con distintos tamaños de vectores y diferente número de hilos. También se pueden usar herramientas de Linux como:
+
+```shell
+htop
+```
+
+para observar el uso de los núcleos, o:
+
+```shell
+time ./suma_vectores_threads 10000000 4
+```
+
+para medir el tiempo total de ejecución.
+
+[↑](#contenidos)
