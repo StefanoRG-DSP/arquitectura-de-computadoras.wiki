@@ -94,7 +94,6 @@ Si se ejecuta este programa, se observará que `fun2` nunca se ejecuta. Esto ocu
 
 Este ejemplo muestra la necesidad de tener más de un flujo de ejecución cuando se quiere que dos tareas avancen al mismo tiempo.
 
-[↑](#contenidos)
 
 ## Creación de un hilo
 
@@ -173,7 +172,6 @@ std::this_thread::sleep_for(std::chrono::seconds(1));
 
 Esta instrucción detiene temporalmente el hilo actual durante un segundo. Se usa aquí solo para que la salida en pantalla sea más fácil de observar.
 
-[↑](#contenidos)
 
 ## Identificador de un hilo
 
