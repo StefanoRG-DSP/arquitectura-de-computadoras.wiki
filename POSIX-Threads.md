@@ -25,8 +25,6 @@ En C++ moderno, los hilos pueden crearse usando la clase `std::thread`, disponib
 #include <thread>
 ```
 
-[↑](#contenidos)
-
 ## Beneficios
 
 * **Capacidad de respuesta:**
