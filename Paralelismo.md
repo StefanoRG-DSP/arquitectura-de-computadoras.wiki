@@ -86,31 +86,89 @@ Este tipo de paralelismo depende del ILP disponible en el programa y de las depe
 ## 4. Paralelismo por procesos o Thread Level Parallelism
 
 ### Definición
-El Thread Level Parallelism consiste en ejecutar varios flujos de ejecución, como procesos o hilos, de forma concurrente o paralela.
+
+El *Thread Level Parallelism* consiste en ejecutar varios flujos de ejecución de forma concurrente o paralela. Estos flujos pueden ser procesos o hilos, dependiendo del modelo de programación utilizado.
+
+A diferencia del paralelismo por instrucciones o del paralelismo SIMD, donde el paralelismo ocurre principalmente dentro del procesador, en el *Thread Level Parallelism* el programa se divide en tareas que pueden ejecutarse en paralelo sobre uno o más núcleos.
 
 ### Procesos vs hilos
-Un proceso posee su propio espacio de memoria. Un hilo, en cambio, comparte memoria con otros hilos del mismo proceso.
+
+Un proceso posee su propio espacio de memoria. Esto significa que, en general, las variables de un proceso no son directamente accesibles desde otro proceso.
+
+Un hilo, en cambio, pertenece a un proceso y comparte memoria con otros hilos del mismo proceso. Por ello, varios hilos pueden acceder a las mismas variables globales, al heap y a otros recursos compartidos.
+
+Esta diferencia es importante porque define la forma en que las tareas se comunican:
+
+- En un modelo basado en hilos, la comunicación puede realizarse mediante memoria compartida.
+- En un modelo basado en procesos, la comunicación requiere mecanismos adicionales, como archivos, tuberías, sockets o paso de mensajes.
 
 ### Idea principal
-El programa se divide en tareas que pueden ejecutarse de manera independiente o parcialmente independiente.
 
-### Ejemplo
-Una suma de arreglo puede dividirse entre varios hilos:
+La idea principal es dividir un programa en varias tareas que puedan ejecutarse de manera independiente o parcialmente independiente.
 
-- Hilo 1: suma la primera mitad del arreglo.
-- Hilo 2: suma la segunda mitad del arreglo.
+Por ejemplo, si se desea sumar un arreglo grande, el trabajo puede dividirse entre varios hilos:
+
+- Hilo 1: suma la primera parte del arreglo.
+- Hilo 2: suma la segunda parte del arreglo.
+- Hilo 3: suma la tercera parte del arreglo.
 - El programa principal combina los resultados parciales.
 
+Este modelo permite aprovechar procesadores multinúcleo, donde distintos hilos pueden ejecutarse simultáneamente en diferentes núcleos físicos.
+
+### Relación con POSIX Threads
+
+Una forma clásica de implementar *Thread Level Parallelism* en sistemas Unix/Linux es mediante POSIX Threads, también conocido como `pthreads`.
+
+POSIX Threads permite crear varios hilos dentro de un mismo proceso. Estos hilos comparten el mismo espacio de memoria, por lo que pueden cooperar en una tarea común. Sin embargo, al compartir memoria también aparecen problemas como condiciones de carrera, necesidad de sincronización y contención por recursos compartidos.
+
+Para revisar la creación básica de hilos, espera de finalización y sincronización mediante POSIX Threads, ver: [POSIX Threads](https://github.com/Stefano1511/arquitectura-de-computadoras/wiki/POSIX-Threads).
+
+### Relación con arquitecturas multicore
+
+El *Thread Level Parallelism* se vuelve especialmente importante en arquitecturas multicore. En un procesador con varios núcleos, el sistema operativo puede planificar distintos hilos en distintos núcleos físicos.
+
+Por ejemplo, si un programa crea cuatro hilos y la computadora tiene cuatro núcleos disponibles, cada hilo podría ejecutarse simultáneamente en un núcleo diferente. En ese caso, el programa no solo es concurrente, sino también paralelo.
+
+Sin embargo, crear varios hilos no garantiza automáticamente una mejora de rendimiento. El speedup depende de factores como:
+
+- La cantidad de trabajo realmente paralelizable.
+- El overhead de creación y gestión de hilos.
+- La sincronización entre tareas.
+- La contención por memoria compartida.
+- La cantidad de núcleos físicos disponibles.
+- La jerarquía de memoria y la coherencia de caché.
+
+### Relación con MPI
+
+El modelo basado en hilos no es la única forma de programar en paralelo. Otra alternativa es usar procesos que se comunican mediante el paso de mensajes.
+
+[MPI, *Message Passing Interface*](https://github.com/Stefano1511/arquitectura-de-computadoras/wiki/MPI-(Message-Passing-Interface)), es un estándar usado para programación paralela con memoria distribuida. A diferencia de POSIX Threads, donde varios hilos comparten memoria dentro de un mismo proceso, en MPI varios procesos cooperan enviando y recibiendo mensajes.
+
+Por ello, puede distinguirse entre dos modelos principales:
+
+| Modelo | Unidad de ejecución | Memoria | Comunicación |
+|---|---|---|---|
+| POSIX Threads | Hilos dentro de un proceso | Compartida | Variables compartidas, mutex, barreras |
+| MPI | Procesos independientes | Distribuida | Envío y recepción de mensajes |
+
+En una computadora multicore, POSIX Threads permite aprovechar varios núcleos dentro de una misma máquina. En cambio, MPI permite escalar hacia varios procesos, que pueden ejecutarse en una misma computadora o en varias computadoras conectadas en red.
+
 ### Ventajas
+
 - Mayor aprovechamiento de procesadores multinúcleo.
 - Mejor throughput.
+- Posibilidad de dividir problemas grandes en tareas más pequeñas.
 - Posibilidad de ocultar latencias largas.
+- Base para entender programación paralela en memoria compartida y distribuida.
 
 ### Desventajas
-- Overhead de creación y gestión de hilos.
+
+- Overhead de creación y gestión de hilos o procesos.
 - Necesidad de sincronización.
 - Condiciones de carrera.
 - Contención por recursos compartidos.
+- Posibles problemas de balance de carga.
+- Rendimiento limitado por la parte serial del programa.
 
 ## 5. Paralelismo por múltiples núcleos
 
