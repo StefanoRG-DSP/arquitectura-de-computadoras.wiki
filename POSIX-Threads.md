@@ -43,41 +43,6 @@ En estos ejemplos se usará C++ para crear hilos, pero la idea general es la mis
 * **Uso de arquitecturas multicore:**
   si el sistema tiene varios núcleos, el sistema operativo puede planificar diferentes hilos en diferentes núcleos físicos.
 
-# Medición de tiempo con `clock_gettime`
-
-Para comparar un programa secuencial con un programa que usa hilos, es necesario medir el tiempo de ejecución.
-
-En este curso se usará `clock_gettime` con `CLOCK_REALTIME`. Esta función almacena el tiempo actual en una variable de tipo `timespec`.
-
-```cpp
-struct timespec ti, tf;
-
-clock_gettime(CLOCK_REALTIME, &ti);
-
-// Código que se desea medir
-
-clock_gettime(CLOCK_REALTIME, &tf);
-```
-
-La estructura `timespec` guarda el tiempo en dos partes:
-
-* `tv_sec`: segundos.
-* `tv_nsec`: nanosegundos.
-
-Para obtener el tiempo transcurrido en segundos se puede usar la siguiente función:
-
-```cpp
-double calcular_segundos(struct timespec ti, struct timespec tf)
-{
-    double segundos = tf.tv_sec - ti.tv_sec;
-    double nanosegundos = tf.tv_nsec - ti.tv_nsec;
-
-    return segundos + nanosegundos / 1000000000.0;
-}
-```
-
-Esta función se usará en los ejemplos para medir el tiempo total de ejecución y, en algunos casos, el tiempo parcial de cada hilo.
-
 # Conceptos básicos de hilos en C++
 
 Antes de crear hilos, es importante observar qué ocurre en un programa secuencial. Un programa secuencial ejecuta una instrucción después de otra. Si una función tarda mucho o nunca termina, el programa no puede avanzar hacia la siguiente función.
