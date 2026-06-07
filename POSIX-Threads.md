@@ -1,64 +1,57 @@
 # Contenidos
 
 * ## [Introducción](#introducción-1)
-    * [Beneficios](#beneficios)
-* ## [Funciones y conceptos básicos en C++](#funciones-y-conceptos-básicos-en-c-1)
+* ## [Conceptos básicos de hilos en C++](#conceptos-básicos-de-hilos-en-c-1)
+    * [Programa secuencial](#programa-secuencial)
+    * [Creación de un hilo](#creación-de-un-hilo)
+    * [Identificador de un hilo](#identificador-de-un-hilo)
+    * [Esperar la finalización de un hilo](#esperar-la-finalización-de-un-hilo)
 * ## [Ejemplos](#ejemplos-1)
     * [Suma de vectores](#suma-de-vectores)
     * [Producto punto](#producto-punto)
+* ## [Comentarios finales](#comentarios-finales)
 
 # Introducción
 
-Los **threads**, o **hilos de ejecución**, permiten que un programa tenga múltiples flujos de trabajo ejecutándose de forma concurrente o paralela. Un _thread_ se compone de un identificador, un contador de programa, un conjunto de registros y una pila o _stack_. 
+Un **hilo de ejecución** o **thread** es un flujo de instrucciones dentro de un proceso. Un proceso puede tener un solo hilo o varios hilos ejecutándose de forma concurrente.
 
-Los hilos que pertenecen a un mismo proceso comparten varios recursos, como el segmento de código, las variables globales, la memoria dinámica y los archivos abiertos. Sin embargo, cada hilo tiene su propia pila de ejecución. Por lo tanto, cada hilo puede ejecutar una función distinta, pero también puede acceder a datos compartidos del programa.
+Cada hilo posee su propio contador de programa, registros y pila de ejecución. Sin embargo, los hilos que pertenecen al mismo proceso comparten recursos como el segmento de código, las variables globales, la memoria dinámica y los archivos abiertos.
 
-En C++, la forma estándar de crear hilos es mediante la clase `std::thread`, disponible en la cabecera `<thread>`. Esta clase permite ejecutar una función en un hilo independiente del flujo principal del programa.
+En una arquitectura **multicore**, varios hilos pueden ejecutarse simultáneamente en diferentes núcleos físicos. Por ello, los hilos son una herramienta importante para aprovechar procesadores modernos con varios núcleos.
+
+En C++ moderno, los hilos pueden crearse usando la clase `std::thread`, disponible en la cabecera:
+
+```cpp
+#include <thread>
+```
+
+[↑](#contenidos)
 
 ## Beneficios
 
 * **Capacidad de respuesta:**
-  usar varios hilos permite que un programa continúe ejecutándose incluso si una parte está bloqueada o realizando una operación extensa.
+  un programa con varios hilos puede continuar ejecutándose incluso si una parte está bloqueada o realizando una tarea extensa.
 
 * **Compartir recursos:**
-  los hilos de un mismo proceso comparten memoria y otros recursos. Esto permite que varios hilos trabajen sobre los mismos datos, aunque se debe tener cuidado con el acceso concurrente.
+  los hilos de un mismo proceso comparten memoria. Esto permite que varios hilos trabajen sobre los mismos datos, aunque se debe tener cuidado con el acceso concurrente.
 
 * **Menor costo que crear procesos:**
-  crear un proceso completo suele ser más costoso que crear un hilo, porque cada proceso tiene su propio espacio de memoria.
+  crear un hilo suele ser menos costoso que crear un proceso completo, porque los hilos comparten el espacio de memoria del proceso.
 
 * **Uso de arquitecturas multicore:**
-  en procesadores con varios núcleos, diferentes hilos pueden ejecutarse simultáneamente en distintos núcleos físicos.
+  si el sistema tiene varios núcleos, el sistema operativo puede planificar diferentes hilos en diferentes núcleos físicos.
 
-# Funciones y conceptos básicos en C++
+# Conceptos básicos de hilos en C++
 
-En C++ moderno, los hilos se manejan principalmente con la cabecera:
+Antes de crear hilos, es importante observar qué ocurre en un programa secuencial. Un programa secuencial ejecuta una instrucción después de otra. Si una función nunca termina, el programa nunca llega a la siguiente función.
 
-```cpp
-#include <thread>
-```
+## Programa secuencial
 
-También se suele usar:
-
-```cpp
-#include <chrono>
-```
-
-para manejar pausas de tiempo, y:
+Imagine que se tienen dos funciones que realizan una tarea de forma permanente.
 
 ```cpp
 #include <iostream>
-```
-
-para mostrar mensajes en pantalla.
-
-## 1. Programa secuencial
-
-Imagine que se tienen dos funciones que deben ejecutar una tarea de forma permanente.
-
-```cpp
-#include <iostream>
-#include <thread>
-#include <chrono>
+#include <unistd.h>
 
 void fun1()
 {
@@ -66,7 +59,7 @@ void fun1()
 
     while (true)
     {
-        std::this_thread::sleep_for(std::chrono::seconds(1));
+        sleep(1);
         std::cout << "fun1 iteración " << i << std::endl;
         i++;
     }
@@ -78,7 +71,7 @@ void fun2()
 
     while (true)
     {
-        std::this_thread::sleep_for(std::chrono::seconds(1));
+        sleep(1);
         std::cout << "fun2 iteración " << i << std::endl;
         i++;
     }
@@ -93,15 +86,19 @@ int main()
 }
 ```
 
-Si se compila y ejecuta este programa, se observará que `fun2` nunca se ejecuta. Esto ocurre porque `fun1` tiene un ciclo infinito. El programa queda atrapado ejecutando `fun1` y nunca llega a la llamada de `fun2`.
-
 Para compilar:
 
 ```shell
 g++ ejemplo_secuencial.cpp -o ejemplo_secuencial
 ```
 
-## 2. Crear un hilo con `std::thread`
+Si se ejecuta este programa, se observará que `fun2` nunca se ejecuta. Esto ocurre porque `fun1` contiene un ciclo infinito. Como el programa es secuencial, primero intenta ejecutar `fun1`. Como `fun1` nunca termina, el programa nunca llega a la llamada de `fun2`.
+
+Este ejemplo muestra la necesidad de tener más de un flujo de ejecución cuando se quiere que dos tareas avancen al mismo tiempo.
+
+[↑](#contenidos)
+
+## Creación de un hilo
 
 Para ejecutar una función en un hilo independiente se puede usar `std::thread`.
 
@@ -160,19 +157,27 @@ int main()
 }
 ```
 
-En este caso, `fun1` se ejecuta en un hilo independiente, mientras que el hilo principal ejecuta `fun2`.
-
 Para compilar:
 
 ```shell
 g++ ejemplo_thread.cpp -o ejemplo_thread -pthread
 ```
 
-La opción `-pthread` indica al compilador y al enlazador que el programa usará soporte para hilos.
+En este programa, `fun1` se ejecuta en el hilo `t1`, mientras que el hilo principal ejecuta `fun2`.
+
+La opción `-pthread` indica que el programa usará soporte para hilos.
+
+En este segundo ejemplo aparece también:
+
+```cpp
+std::this_thread::sleep_for(std::chrono::seconds(1));
+```
+
+Esta instrucción detiene temporalmente el hilo actual durante un segundo. Se usa aquí solo para que la salida en pantalla sea más fácil de observar.
 
 [↑](#contenidos)
 
-## 3. Identificar un hilo con `std::this_thread::get_id()`
+## Identificador de un hilo
 
 Cada hilo tiene un identificador. En C++ se puede obtener el identificador del hilo actual usando:
 
@@ -225,23 +230,13 @@ int main()
 }
 ```
 
-En este programa, `fun1` muestra el identificador del hilo que la está ejecutando.
+En este caso, `fun1` imprime el identificador del hilo que la está ejecutando. Esto permite comprobar que esa función no está siendo ejecutada por el hilo principal, sino por otro hilo.
 
 [↑](#contenidos)
 
-## 4. Esperar un hilo con `join()`
+## Esperar la finalización de un hilo
 
-Cuando un programa crea un hilo, el programa principal puede terminar antes de que ese hilo termine su trabajo. Para evitar eso se usa `join()`.
-
-La función:
-
-```cpp
-t1.join();
-```
-
-hace que el programa espere hasta que el hilo `t1` termine.
-
-El siguiente ejemplo muestra qué ocurre cuando no se usa `join()` de forma adecuada.
+Los ejemplos anteriores usan ciclos infinitos. Para estudiar la finalización de un hilo, conviene modificar las funciones para que terminen después de cierto número de iteraciones.
 
 ```cpp
 #include <iostream>
@@ -288,31 +283,25 @@ int main()
 }
 ```
 
-En este caso, el hilo principal ejecuta `fun2`. Luego, mediante `t1.join()`, espera a que el hilo `t1` termine la ejecución de `fun1`.
-
 Para compilar:
 
 ```shell
 g++ ejemplo_join.cpp -o ejemplo_join -pthread
 ```
 
-[↑](#contenidos)
-
-## 5. Finalización de un hilo
-
-En C++, una función ejecutada por un hilo termina cuando llega al final de la función o cuando ejecuta un `return`.
-
-Por ejemplo:
+La instrucción:
 
 ```cpp
-void tarea()
-{
-    std::cout << "Inicio de la tarea" << std::endl;
-    std::cout << "Fin de la tarea" << std::endl;
-}
+t1.join();
 ```
 
-Si esta función se ejecuta en un hilo, el hilo termina cuando la función `tarea` termina. Por eso, para los primeros ejemplos no es necesario usar una función especial de finalización.
+hace que el hilo principal espere hasta que el hilo `t1` termine. En este caso, el programa principal ejecuta `fun2`, y luego espera a que `fun1` termine sus diez iteraciones.
+
+Si un hilo fue creado con `std::thread` y todavía está activo, debe ser esperado con `join()` antes de que el objeto `std::thread` sea destruido. Para estos ejemplos introductorios, la regla práctica es:
+
+```text
+Si se crea un hilo con std::thread, luego se debe llamar a join().
+```
 
 [↑](#contenidos)
 
@@ -320,13 +309,15 @@ Si esta función se ejecuta en un hilo, el hilo termina cuando la función `tare
 
 ## Suma de vectores
 
-La suma de vectores es un ejemplo clásico para introducir paralelismo. Si se tienen dos vectores `v1` y `v2`, se desea obtener un tercer vector `v3` tal que:
+La suma de vectores es un ejemplo clásico para introducir paralelismo de datos. Si se tienen dos vectores `v1` y `v2`, se desea obtener un tercer vector `v3` tal que:
 
 ```text
 v3[i] = v1[i] + v2[i]
 ```
 
 El trabajo puede dividirse entre varios hilos. Cada hilo se encarga de una parte del vector.
+
+En este ejemplo se usa una estructura llamada `ThreadInfo` para guardar la información que necesita cada hilo: su identificador, el rango de índices que debe procesar y los vectores con los que trabajará.
 
 ```cpp
 #include <iostream>
@@ -392,7 +383,7 @@ void parallel_vector_sum(const std::vector<float>& v1,
         info.v2 = &v2;
         info.v3 = &v3;
 
-        threads.emplace_back(vector_sum, info);
+        threads.push_back(std::thread(vector_sum, info));
     }
 
     for (int i = 0; i < num_threads; i++)
@@ -460,7 +451,7 @@ En este ejemplo, el vector se divide en bloques. Si se usan cuatro hilos, cada h
 La instrucción:
 
 ```cpp
-threads.emplace_back(vector_sum, info);
+threads.push_back(std::thread(vector_sum, info));
 ```
 
 crea un nuevo hilo y le indica que debe ejecutar la función `vector_sum` usando como argumento la variable `info`.
@@ -484,6 +475,8 @@ resultado = v1[0] * v2[0] + v1[1] * v2[1] + ... + v1[n-1] * v2[n-1]
 ```
 
 Este cálculo también puede dividirse entre varios hilos. Cada hilo calcula una suma parcial y luego el programa principal suma los resultados parciales.
+
+En este ejemplo, cada hilo debe escribir un resultado parcial. Por esa razón, la función `partial_dot_product` recibe un puntero a `ThreadInfo`. Así puede modificar el campo `partial_result` correspondiente a su hilo.
 
 ```cpp
 #include <iostream>
@@ -552,7 +545,7 @@ double parallel_dot_product(const std::vector<double>& v1,
         info[i].v2 = &v2;
         info[i].partial_result = 0.0;
 
-        threads.emplace_back(partial_dot_product, &info[i]);
+        threads.push_back(std::thread(partial_dot_product, &info[i]));
     }
 
     for (int i = 0; i < num_threads; i++)
@@ -632,13 +625,12 @@ Este ejemplo es útil para mostrar que no siempre basta con dividir el trabajo. 
 
 # Comentarios finales
 
-En estos ejemplos se ha usado `std::thread` porque permite introducir programación con hilos en C++ sin depender directamente de la sintaxis de POSIX Threads. Internamente, en sistemas Linux, la implementación puede apoyarse en mecanismos del sistema operativo para crear y planificar hilos, pero para el estudiante el uso de `std::thread` resulta más directo.
-
 Los puntos más importantes son:
 
 * un programa secuencial ejecuta una función después de otra;
-* un programa con hilos puede ejecutar varias funciones de forma concurrente;
-* `std::thread` permite crear un hilo;
+* si una función no termina, el programa no llega a la siguiente función;
+* `std::thread` permite crear un nuevo hilo de ejecución;
+* el hilo principal también es un hilo;
 * `join()` permite esperar a que un hilo termine;
 * los hilos de un mismo proceso comparten memoria;
 * si varios hilos modifican datos compartidos, pueden aparecer condiciones de carrera;
@@ -658,4 +650,3 @@ time ./suma_vectores_threads 10000000 4
 
 para medir el tiempo total de ejecución.
 
-[↑](#contenidos)
