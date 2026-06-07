@@ -1,6 +1,8 @@
 # Contenidos
 
 * ## [Introducción](#introducción-1)
+    * [Beneficios](#beneficios)
+* ## [Medición de tiempo con `clock_gettime`](#medición-de-tiempo-con-clock_gettime)
 * ## [Conceptos básicos de hilos en C++](#conceptos-básicos-de-hilos-en-c-1)
     * [Programa secuencial](#programa-secuencial)
     * [Creación de un hilo](#creación-de-un-hilo)
@@ -25,6 +27,8 @@ En C++ moderno, los hilos pueden crearse usando la clase `std::thread`, disponib
 #include <thread>
 ```
 
+En estos ejemplos se usará C++ para crear hilos, pero la idea general es la misma que en otros modelos de programación con hilos: dividir el trabajo en varias tareas y permitir que avancen de forma concurrente o paralela.
+
 ## Beneficios
 
 * **Capacidad de respuesta:**
@@ -39,26 +43,72 @@ En C++ moderno, los hilos pueden crearse usando la clase `std::thread`, disponib
 * **Uso de arquitecturas multicore:**
   si el sistema tiene varios núcleos, el sistema operativo puede planificar diferentes hilos en diferentes núcleos físicos.
 
+# Medición de tiempo con `clock_gettime`
+
+Para comparar un programa secuencial con un programa que usa hilos, es necesario medir el tiempo de ejecución.
+
+En este curso se usará `clock_gettime` con `CLOCK_REALTIME`. Esta función almacena el tiempo actual en una variable de tipo `timespec`.
+
+```cpp
+struct timespec ti, tf;
+
+clock_gettime(CLOCK_REALTIME, &ti);
+
+// Código que se desea medir
+
+clock_gettime(CLOCK_REALTIME, &tf);
+```
+
+La estructura `timespec` guarda el tiempo en dos partes:
+
+* `tv_sec`: segundos.
+* `tv_nsec`: nanosegundos.
+
+Para obtener el tiempo transcurrido en segundos se puede usar la siguiente función:
+
+```cpp
+double calcular_segundos(struct timespec ti, struct timespec tf)
+{
+    double segundos = tf.tv_sec - ti.tv_sec;
+    double nanosegundos = tf.tv_nsec - ti.tv_nsec;
+
+    return segundos + nanosegundos / 1000000000.0;
+}
+```
+
+Esta función se usará en los ejemplos para medir el tiempo total de ejecución y, en algunos casos, el tiempo parcial de cada hilo.
+
 # Conceptos básicos de hilos en C++
 
-Antes de crear hilos, es importante observar qué ocurre en un programa secuencial. Un programa secuencial ejecuta una instrucción después de otra. Si una función nunca termina, el programa nunca llega a la siguiente función.
+Antes de crear hilos, es importante observar qué ocurre en un programa secuencial. Un programa secuencial ejecuta una instrucción después de otra. Si una función tarda mucho o nunca termina, el programa no puede avanzar hacia la siguiente función.
 
 ## Programa secuencial
 
-Imagine que se tienen dos funciones que realizan una tarea de forma permanente.
+Imagine que se tienen dos funciones que realizan una tarea repetitiva. En este primer ejemplo todavía no se usan hilos. Por eso, el programa ejecuta primero `fun1` y luego `fun2`.
 
 ```cpp
 #include <iostream>
 #include <unistd.h>
+#include <time.h>
+
+using namespace std;
+
+double calcular_segundos(struct timespec ti, struct timespec tf)
+{
+    double segundos = tf.tv_sec - ti.tv_sec;
+    double nanosegundos = tf.tv_nsec - ti.tv_nsec;
+
+    return segundos + nanosegundos / 1000000000.0;
+}
 
 void fun1()
 {
     int i = 0;
 
-    while (true)
+    while (i < 5)
     {
         sleep(1);
-        std::cout << "fun1 iteración " << i << std::endl;
+        cout << "fun1 iteración " << i << endl;
         i++;
     }
 }
@@ -67,18 +117,27 @@ void fun2()
 {
     int i = 0;
 
-    while (true)
+    while (i < 5)
     {
         sleep(1);
-        std::cout << "fun2 iteración " << i << std::endl;
+        cout << "fun2 iteración " << i << endl;
         i++;
     }
 }
 
 int main()
 {
+    struct timespec ti, tf;
+
+    clock_gettime(CLOCK_REALTIME, &ti);
+
     fun1();
     fun2();
+
+    clock_gettime(CLOCK_REALTIME, &tf);
+
+    cout << "Tiempo total: " << calcular_segundos(ti, tf)
+         << " segundos" << endl;
 
     return 0;
 }
@@ -90,10 +149,11 @@ Para compilar:
 g++ ejemplo_secuencial.cpp -o ejemplo_secuencial
 ```
 
-Si se ejecuta este programa, se observará que `fun2` nunca se ejecuta. Esto ocurre porque `fun1` contiene un ciclo infinito. Como el programa es secuencial, primero intenta ejecutar `fun1`. Como `fun1` nunca termina, el programa nunca llega a la llamada de `fun2`.
+Si se ejecuta este programa, se observará que `fun2` recién empieza cuando `fun1` termina. Como cada función espera aproximadamente cinco segundos en total, el programa completo tarda alrededor de diez segundos.
 
-Este ejemplo muestra la necesidad de tener más de un flujo de ejecución cuando se quiere que dos tareas avancen al mismo tiempo.
+Este ejemplo muestra una limitación del flujo secuencial: aunque las dos funciones son independientes, no avanzan al mismo tiempo.
 
+Si `fun1` tuviera un ciclo infinito, el programa nunca llegaría a ejecutar `fun2`.
 
 ## Creación de un hilo
 
@@ -113,21 +173,32 @@ std::thread t1(fun1);
 
 Esto crea un hilo llamado `t1` que ejecuta la función `fun1`.
 
-El ejemplo anterior puede modificarse de la siguiente manera:
+El ejemplo anterior puede modificarse para que `fun1` se ejecute en un hilo, mientras el hilo principal ejecuta `fun2`.
 
 ```cpp
 #include <iostream>
 #include <thread>
-#include <chrono>
+#include <unistd.h>
+#include <time.h>
+
+using namespace std;
+
+double calcular_segundos(struct timespec ti, struct timespec tf)
+{
+    double segundos = tf.tv_sec - ti.tv_sec;
+    double nanosegundos = tf.tv_nsec - ti.tv_nsec;
+
+    return segundos + nanosegundos / 1000000000.0;
+}
 
 void fun1()
 {
     int i = 0;
 
-    while (true)
+    while (i < 5)
     {
-        std::this_thread::sleep_for(std::chrono::seconds(1));
-        std::cout << "fun1 iteración " << i << std::endl;
+        sleep(1);
+        cout << "fun1 iteración " << i << endl;
         i++;
     }
 }
@@ -136,19 +207,30 @@ void fun2()
 {
     int i = 0;
 
-    while (true)
+    while (i < 5)
     {
-        std::this_thread::sleep_for(std::chrono::seconds(2));
-        std::cout << "fun2 iteración " << i << std::endl;
+        sleep(1);
+        cout << "fun2 iteración " << i << endl;
         i++;
     }
 }
 
 int main()
 {
-    std::thread t1(fun1);
+    struct timespec ti, tf;
+
+    clock_gettime(CLOCK_REALTIME, &ti);
+
+    thread t1(fun1);
 
     fun2();
+
+    t1.join();
+
+    clock_gettime(CLOCK_REALTIME, &tf);
+
+    cout << "Tiempo total: " << calcular_segundos(ti, tf)
+         << " segundos" << endl;
 
     return 0;
 }
@@ -160,18 +242,17 @@ Para compilar:
 g++ ejemplo_thread.cpp -o ejemplo_thread -pthread
 ```
 
-En este programa, `fun1` se ejecuta en el hilo `t1`, mientras que el hilo principal ejecuta `fun2`.
-
 La opción `-pthread` indica que el programa usará soporte para hilos.
 
-En este segundo ejemplo aparece también:
+En este programa, `fun1` se ejecuta en el hilo `t1`, mientras que el hilo principal ejecuta `fun2`. Como ambas funciones avanzan al mismo tiempo, el tiempo total debería estar cerca de cinco segundos, no de diez.
+
+La instrucción:
 
 ```cpp
-std::this_thread::sleep_for(std::chrono::seconds(1));
+t1.join();
 ```
 
-Esta instrucción detiene temporalmente el hilo actual durante un segundo. Se usa aquí solo para que la salida en pantalla sea más fácil de observar.
-
+hace que el hilo principal espere a que `t1` termine antes de finalizar el programa.
 
 ## Identificador de un hilo
 
@@ -186,19 +267,29 @@ Por ejemplo:
 ```cpp
 #include <iostream>
 #include <thread>
-#include <chrono>
+#include <unistd.h>
+#include <time.h>
+
+using namespace std;
+
+double calcular_segundos(struct timespec ti, struct timespec tf)
+{
+    double segundos = tf.tv_sec - ti.tv_sec;
+    double nanosegundos = tf.tv_nsec - ti.tv_nsec;
+
+    return segundos + nanosegundos / 1000000000.0;
+}
 
 void fun1()
 {
     int i = 0;
 
-    while (true)
+    while (i < 5)
     {
-        std::this_thread::sleep_for(std::chrono::seconds(1));
+        sleep(1);
 
-        std::cout << "Saludos del hilo "
-                  << std::this_thread::get_id()
-                  << " en su iteración " << i << std::endl;
+        cout << "Saludos del hilo " << this_thread::get_id()
+             << " en su iteración " << i << endl;
 
         i++;
     }
@@ -208,98 +299,53 @@ void fun2()
 {
     int i = 0;
 
-    while (true)
+    while (i < 5)
     {
-        std::this_thread::sleep_for(std::chrono::seconds(2));
-        std::cout << "fun2 iteración " << i << std::endl;
+        sleep(1);
+
+        cout << "Saludos del hilo " << this_thread::get_id()
+             << " en fun2, iteración " << i << endl;
+
         i++;
     }
 }
 
 int main()
 {
-    std::thread t1(fun1);
+    struct timespec ti, tf;
 
-    fun2();
+    clock_gettime(CLOCK_REALTIME, &ti);
 
-    return 0;
-}
-```
-
-En este caso, `fun1` imprime el identificador del hilo que la está ejecutando. Esto permite comprobar que esa función no está siendo ejecutada por el hilo principal, sino por otro hilo.
-
-[↑](#contenidos)
-
-## Esperar la finalización de un hilo
-
-Los ejemplos anteriores usan ciclos infinitos. Para estudiar la finalización de un hilo, conviene modificar las funciones para que terminen después de cierto número de iteraciones.
-
-```cpp
-#include <iostream>
-#include <thread>
-#include <chrono>
-
-void fun1()
-{
-    int i = 0;
-
-    while (i < 10)
-    {
-        std::this_thread::sleep_for(std::chrono::seconds(1));
-
-        std::cout << "Saludos del hilo "
-                  << std::this_thread::get_id()
-                  << " en su iteración " << i << std::endl;
-
-        i++;
-    }
-}
-
-void fun2()
-{
-    int i = 0;
-
-    while (i < 2)
-    {
-        std::this_thread::sleep_for(std::chrono::seconds(2));
-        std::cout << "fun2 iteración " << i << std::endl;
-        i++;
-    }
-}
-
-int main()
-{
-    std::thread t1(fun1);
+    thread t1(fun1);
 
     fun2();
 
     t1.join();
 
+    clock_gettime(CLOCK_REALTIME, &tf);
+
+    cout << "Tiempo total: " << calcular_segundos(ti, tf)
+         << " segundos" << endl;
+
     return 0;
 }
 ```
 
-Para compilar:
+En este caso, `fun1` y `fun2` imprimen el identificador del hilo que las está ejecutando. Esto permite comprobar que `fun1` y `fun2` no están siendo ejecutadas por el mismo hilo.
 
-```shell
-g++ ejemplo_join.cpp -o ejemplo_join -pthread
-```
+## Esperar la finalización de un hilo
 
-La instrucción:
+Cuando se crea un hilo con `std::thread`, el programa principal debe esperar su finalización usando `join()`.
 
-```cpp
-t1.join();
-```
-
-hace que el hilo principal espere hasta que el hilo `t1` termine. En este caso, el programa principal ejecuta `fun2`, y luego espera a que `fun1` termine sus diez iteraciones.
-
-Si un hilo fue creado con `std::thread` y todavía está activo, debe ser esperado con `join()` antes de que el objeto `std::thread` sea destruido. Para estos ejemplos introductorios, la regla práctica es:
+La idea práctica para estos ejemplos es:
 
 ```text
 Si se crea un hilo con std::thread, luego se debe llamar a join().
 ```
 
-[↑](#contenidos)
+Si no se usa `join()`, el programa puede terminar de forma incorrecta o llamar a `std::terminate`, porque el objeto `std::thread` se destruye mientras el hilo todavía está activo.
+
+Por esta razón, todos los ejemplos siguientes crearán hilos y luego esperarán su finalización con `join()`.
 
 # Ejemplos
 
@@ -319,57 +365,77 @@ En este ejemplo se usa una estructura llamada `ThreadInfo` para guardar la infor
 #include <iostream>
 #include <vector>
 #include <thread>
-#include <chrono>
 #include <cstdlib>
+#include <time.h>
+
+using namespace std;
 
 struct ThreadInfo
 {
     int id;
     int start;
     int end;
-    const std::vector<float>* v1;
-    const std::vector<float>* v2;
-    std::vector<float>* v3;
+    const vector<float>* v1;
+    const vector<float>* v2;
+    vector<float>* v3;
 };
 
-void init_vector(std::vector<float>& v)
+double calcular_segundos(struct timespec ti, struct timespec tf)
 {
-    for (int i = 0; i < static_cast<int>(v.size()); i++)
+    double segundos = tf.tv_sec - ti.tv_sec;
+    double nanosegundos = tf.tv_nsec - ti.tv_nsec;
+
+    return segundos + nanosegundos / 1000000000.0;
+}
+
+void init_vector(vector<float>& v)
+{
+    for (int i = 0; i < v.size(); i++)
     {
-        v[i] = static_cast<float>(i);
+        v[i] = i;
     }
 }
 
 void vector_sum(ThreadInfo info)
 {
-    auto inicio = std::chrono::high_resolution_clock::now();
+    struct timespec ti, tf;
+
+    clock_gettime(CLOCK_REALTIME, &ti);
 
     for (int i = info.start; i < info.end; i++)
     {
         (*info.v3)[i] = (*info.v1)[i] + (*info.v2)[i];
     }
 
-    auto fin = std::chrono::high_resolution_clock::now();
-    std::chrono::duration<double> tiempo = fin - inicio;
+    clock_gettime(CLOCK_REALTIME, &tf);
 
-    std::cout << "Hilo " << info.id
-              << ": " << tiempo.count() << " segundos" << std::endl;
+    cout << "Hilo " << info.id << ": "
+         << calcular_segundos(ti, tf) << " segundos" << endl;
 }
 
-void parallel_vector_sum(const std::vector<float>& v1,
-                         const std::vector<float>& v2,
-                         std::vector<float>& v3,
+void parallel_vector_sum(const vector<float>& v1,
+                         const vector<float>& v2,
+                         vector<float>& v3,
                          int num_threads)
 {
-    int tam = static_cast<int>(v1.size());
+    int tam = v1.size();
     int bloque = tam / num_threads;
 
-    std::vector<std::thread> threads;
+    vector<thread> threads;
 
     for (int i = 0; i < num_threads; i++)
     {
         int start = i * bloque;
-        int end = (i == num_threads - 1) ? tam : start + bloque;
+        int end;
+
+        if (i == num_threads - 1)
+        {
+            end = tam;
+        }
+        else
+        {
+            end = start + bloque;
+        }
 
         ThreadInfo info;
         info.id = i;
@@ -379,7 +445,7 @@ void parallel_vector_sum(const std::vector<float>& v1,
         info.v2 = &v2;
         info.v3 = &v3;
 
-        threads.push_back(std::thread(vector_sum, info));
+        threads.push_back(thread(vector_sum, info));
     }
 
     for (int i = 0; i < num_threads; i++)
@@ -392,16 +458,16 @@ int main(int argc, char* argv[])
 {
     if (argc != 3)
     {
-        std::cout << "Uso: " << argv[0] << " <tam> <num_threads>" << std::endl;
+        cout << "Uso: " << argv[0] << " <tam> <num_threads>" << endl;
         return 1;
     }
 
-    int tam = std::atoi(argv[1]);
-    int num_threads = std::atoi(argv[2]);
+    int tam = atoi(argv[1]);
+    int num_threads = atoi(argv[2]);
 
     if (tam <= 0 || num_threads <= 0)
     {
-        std::cout << "El tamaño y el número de hilos deben ser positivos." << std::endl;
+        cout << "El tamaño y el número de hilos deben ser positivos." << endl;
         return 1;
     }
 
@@ -410,21 +476,23 @@ int main(int argc, char* argv[])
         num_threads = tam;
     }
 
-    std::vector<float> v1(tam);
-    std::vector<float> v2(tam);
-    std::vector<float> v3(tam);
+    vector<float> v1(tam);
+    vector<float> v2(tam);
+    vector<float> v3(tam);
 
     init_vector(v1);
     init_vector(v2);
 
-    auto inicio = std::chrono::high_resolution_clock::now();
+    struct timespec ti, tf;
+
+    clock_gettime(CLOCK_REALTIME, &ti);
 
     parallel_vector_sum(v1, v2, v3, num_threads);
 
-    auto fin = std::chrono::high_resolution_clock::now();
-    std::chrono::duration<double> tiempo = fin - inicio;
+    clock_gettime(CLOCK_REALTIME, &tf);
 
-    std::cout << "Tiempo total: " << tiempo.count() << " segundos" << std::endl;
+    cout << "Tiempo total: " << calcular_segundos(ti, tf)
+         << " segundos" << endl;
 
     return 0;
 }
@@ -447,7 +515,7 @@ En este ejemplo, el vector se divide en bloques. Si se usan cuatro hilos, cada h
 La instrucción:
 
 ```cpp
-threads.push_back(std::thread(vector_sum, info));
+threads.push_back(thread(vector_sum, info));
 ```
 
 crea un nuevo hilo y le indica que debe ejecutar la función `vector_sum` usando como argumento la variable `info`.
@@ -459,8 +527,6 @@ threads[i].join();
 ```
 
 hace que el programa principal espere a que cada hilo termine.
-
-[↑](#contenidos)
 
 ## Producto punto
 
@@ -478,32 +544,43 @@ En este ejemplo, cada hilo debe escribir un resultado parcial. Por esa razón, l
 #include <iostream>
 #include <vector>
 #include <thread>
-#include <chrono>
 #include <cstdlib>
+#include <time.h>
+
+using namespace std;
 
 struct ThreadInfo
 {
     int id;
     int start;
     int end;
-    const std::vector<double>* v1;
-    const std::vector<double>* v2;
+    const vector<double>* v1;
+    const vector<double>* v2;
     double partial_result;
 };
 
-void init_vector(std::vector<double>& v)
+double calcular_segundos(struct timespec ti, struct timespec tf)
 {
-    for (int i = 0; i < static_cast<int>(v.size()); i++)
+    double segundos = tf.tv_sec - ti.tv_sec;
+    double nanosegundos = tf.tv_nsec - ti.tv_nsec;
+
+    return segundos + nanosegundos / 1000000000.0;
+}
+
+void init_vector(vector<double>& v)
+{
+    for (int i = 0; i < v.size(); i++)
     {
-        v[i] = static_cast<double>(i);
+        v[i] = i;
     }
 }
 
 void partial_dot_product(ThreadInfo* info)
 {
-    auto inicio = std::chrono::high_resolution_clock::now();
-
+    struct timespec ti, tf;
     double suma = 0.0;
+
+    clock_gettime(CLOCK_REALTIME, &ti);
 
     for (int i = info->start; i < info->end; i++)
     {
@@ -512,27 +589,35 @@ void partial_dot_product(ThreadInfo* info)
 
     info->partial_result = suma;
 
-    auto fin = std::chrono::high_resolution_clock::now();
-    std::chrono::duration<double> tiempo = fin - inicio;
+    clock_gettime(CLOCK_REALTIME, &tf);
 
-    std::cout << "Hilo " << info->id
-              << ": " << tiempo.count() << " segundos" << std::endl;
+    cout << "Hilo " << info->id << ": "
+         << calcular_segundos(ti, tf) << " segundos" << endl;
 }
 
-double parallel_dot_product(const std::vector<double>& v1,
-                            const std::vector<double>& v2,
+double parallel_dot_product(const vector<double>& v1,
+                            const vector<double>& v2,
                             int num_threads)
 {
-    int tam = static_cast<int>(v1.size());
+    int tam = v1.size();
     int bloque = tam / num_threads;
 
-    std::vector<std::thread> threads;
-    std::vector<ThreadInfo> info(num_threads);
+    vector<thread> threads;
+    vector<ThreadInfo> info(num_threads);
 
     for (int i = 0; i < num_threads; i++)
     {
         int start = i * bloque;
-        int end = (i == num_threads - 1) ? tam : start + bloque;
+        int end;
+
+        if (i == num_threads - 1)
+        {
+            end = tam;
+        }
+        else
+        {
+            end = start + bloque;
+        }
 
         info[i].id = i;
         info[i].start = start;
@@ -541,7 +626,7 @@ double parallel_dot_product(const std::vector<double>& v1,
         info[i].v2 = &v2;
         info[i].partial_result = 0.0;
 
-        threads.push_back(std::thread(partial_dot_product, &info[i]));
+        threads.push_back(thread(partial_dot_product, &info[i]));
     }
 
     for (int i = 0; i < num_threads; i++)
@@ -563,16 +648,16 @@ int main(int argc, char* argv[])
 {
     if (argc != 3)
     {
-        std::cout << "Uso: " << argv[0] << " <tam> <num_threads>" << std::endl;
+        cout << "Uso: " << argv[0] << " <tam> <num_threads>" << endl;
         return 1;
     }
 
-    int tam = std::atoi(argv[1]);
-    int num_threads = std::atoi(argv[2]);
+    int tam = atoi(argv[1]);
+    int num_threads = atoi(argv[2]);
 
     if (tam <= 0 || num_threads <= 0)
     {
-        std::cout << "El tamaño y el número de hilos deben ser positivos." << std::endl;
+        cout << "El tamaño y el número de hilos deben ser positivos." << endl;
         return 1;
     }
 
@@ -581,21 +666,23 @@ int main(int argc, char* argv[])
         num_threads = tam;
     }
 
-    std::vector<double> v1(tam);
-    std::vector<double> v2(tam);
+    vector<double> v1(tam);
+    vector<double> v2(tam);
 
     init_vector(v1);
     init_vector(v2);
 
-    auto inicio = std::chrono::high_resolution_clock::now();
+    struct timespec ti, tf;
+
+    clock_gettime(CLOCK_REALTIME, &ti);
 
     double resultado = parallel_dot_product(v1, v2, num_threads);
 
-    auto fin = std::chrono::high_resolution_clock::now();
-    std::chrono::duration<double> tiempo = fin - inicio;
+    clock_gettime(CLOCK_REALTIME, &tf);
 
-    std::cout << "Resultado: " << resultado << std::endl;
-    std::cout << "Tiempo total: " << tiempo.count() << " segundos" << std::endl;
+    cout << "Resultado: " << resultado << endl;
+    cout << "Tiempo total: " << calcular_segundos(ti, tf)
+         << " segundos" << endl;
 
     return 0;
 }
@@ -617,8 +704,6 @@ En este ejemplo, cada hilo calcula una parte del producto punto. El resultado pa
 
 Este ejemplo es útil para mostrar que no siempre basta con dividir el trabajo. También se necesita una etapa final donde se combinan los resultados calculados por cada hilo.
 
-[↑](#contenidos)
-
 # Comentarios finales
 
 Los puntos más importantes son:
@@ -630,7 +715,8 @@ Los puntos más importantes son:
 * `join()` permite esperar a que un hilo termine;
 * los hilos de un mismo proceso comparten memoria;
 * si varios hilos modifican datos compartidos, pueden aparecer condiciones de carrera;
-* el paralelismo real depende de la cantidad de núcleos disponibles y de cómo el sistema operativo planifique los hilos.
+* el paralelismo real depende de la cantidad de núcleos disponibles y de cómo el sistema operativo planifique los hilos;
+* el tiempo de ejecución puede medirse con `clock_gettime(CLOCK_REALTIME, &ti)` antes y después de la sección de código que se desea analizar.
 
 Para analizar el comportamiento de los programas se recomienda ejecutar los ejemplos con distintos tamaños de vectores y diferente número de hilos. También se pueden usar herramientas de Linux como:
 
@@ -644,5 +730,4 @@ para observar el uso de los núcleos, o:
 time ./suma_vectores_threads 10000000 4
 ```
 
-para medir el tiempo total de ejecución.
-
+para medir el tiempo total de ejecución desde la terminal.
