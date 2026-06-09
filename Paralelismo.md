@@ -139,38 +139,6 @@ Sin embargo, crear varios hilos no garantiza automáticamente una mejora de rend
 - La cantidad de núcleos físicos disponibles.
 - La jerarquía de memoria y la coherencia de caché.
 
-### Relación con MPI
-
-El modelo basado en hilos no es la única forma de programar en paralelo. Otra alternativa es usar procesos que se comunican mediante el paso de mensajes.
-
-[MPI](MPI), *Message Passing Interface*, es un estándar usado para programación paralela con memoria distribuida. A diferencia de los hilos en C++, donde varios hilos comparten memoria dentro de un mismo proceso, en MPI varios procesos cooperan enviando y recibiendo mensajes.
-
-Por ello, puede distinguirse entre dos modelos principales:
-
-| Modelo | Unidad de ejecución | Memoria | Comunicación |
-|---|---|---|---|
-| Hilos en C++ (`std::thread`) | Hilos dentro de un proceso | Compartida | Variables compartidas, mutex, barreras |
-| MPI | Procesos independientes | Distribuida | Envío y recepción de mensajes |
-
-En una computadora multicore, los hilos en C++ permiten aprovechar varios núcleos dentro de una misma máquina. En cambio, MPI permite escalar hacia varios procesos, que pueden ejecutarse en una misma computadora o en varias computadoras conectadas en red.
-
-### Ventajas
-
-- Mayor aprovechamiento de procesadores multinúcleo.
-- Mejor throughput.
-- Posibilidad de dividir problemas grandes en tareas más pequeñas.
-- Posibilidad de ocultar latencias largas.
-- Base para entender programación paralela en memoria compartida y distribuida.
-
-### Desventajas
-
-- Overhead de creación y gestión de hilos o procesos.
-- Necesidad de sincronización.
-- Condiciones de carrera.
-- Contención por recursos compartidos.
-- Posibles problemas de balance de carga.
-- Rendimiento limitado por la parte serial del programa.
-
 ## 5. Paralelismo por múltiples núcleos
 
 ### Definición
