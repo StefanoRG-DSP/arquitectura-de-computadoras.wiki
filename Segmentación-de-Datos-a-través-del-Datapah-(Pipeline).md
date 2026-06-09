@@ -757,6 +757,7 @@ done:
 	sb $2, 0($8)        # guarda 3
 	sb $3, 4($8)        # guarda 3
 	sb $0, 8($8)        # guarda 0
+```
 
 El objetivo es calcular el tiempo total de ejecución considerando tres escenarios:
 
