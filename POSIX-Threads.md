@@ -622,3 +622,299 @@ Por ello, al usar hilos no basta con paralelizar el código. También es necesar
 
 # Ejercicios
 
+## Ejercicio 1: Estimación de π mediante Monte Carlo
+
+Codificar un programa en C++ que estime el valor de π usando el método de Monte Carlo.
+
+Generar puntos aleatorios dentro del cuadrado:
+
+```text
+-1 <= x <= 1
+-1 <= y <= 1
+```
+
+Un punto pertenece al círculo unitario si cumple:
+
+```text
+x² + y² <= 1
+```
+
+Como el área del cuadrado es `4` y el área del círculo unitario es `π`, estimar π mediante:
+
+```text
+π ≈ 4 * puntos_dentro / puntos_totales
+```
+
+a) Identificar si el problema es principalmente **CPU-bound** o **memory-bound**. Justificar la respuesta.
+
+b) Implementar una función secuencial que resuelva lo requerido:
+
+```cpp
+double estimar_pi_secuencial(long long puntos_totales);
+```
+
+c) Implementar una función paralela usando `std::thread` que resuelva lo requerido:
+
+```cpp
+double estimar_pi_paralelo(long long puntos_totales, int num_hilos);
+```
+
+d) Usar un `struct` para guardar la información que necesita cada hilo. Por ejemplo:
+
+```cpp
+struct ThreadInfo
+{
+    int id;
+    long long puntos;
+    long long puntos_dentro;
+};
+```
+
+e) Hacer que cada hilo genere su propia cantidad de puntos y guarde su resultado parcial en `puntos_dentro`.
+
+f) Comparar los tiempos de ejecución en cada versión y calcular el speedup. Considerar diferente cantidad de hilos como 1, 2, 4 y 8.
+
+g) Analizar si el speedup aumenta de forma proporcional al número de hilos.
+
+h) Explicar si es que conviene que todos los hilos actualicen directamente una misma variable global `puntos_dentro`.
+
+---
+
+## Ejercicio 2: Evaluación de una función matemática sobre un arreglo
+
+Codificar un programa en C++ que evalúe la siguiente función para cada elemento de un arreglo:
+
+```text
+y[i] = sin(x[i]) + cos(x[i]) + sqrt(x[i])
+```
+
+para:
+
+```text
+i = 0, 1, 2, ..., N-1
+```
+
+Inicializar el arreglo `x` con valores positivos.
+
+### Incisos
+
+a) Identificar si el problema es principalmente **CPU-bound** o **memory-bound**. Justificar la respuesta.
+
+b) Implementar una versión secuencial que resuelve el problema.
+
+c) Implementar una versión paralela usando `std::thread`que resuelve el problema.
+
+d) Usar un `struct` para indicar qué parte del arreglo debe procesar cada hilo. Por ejemplo:
+
+```cpp
+struct ThreadInfo
+{
+    int id;
+    int start;
+    int end;
+    const vector<double>* x;
+    vector<double>* y;
+};
+```
+
+e) Hacer que cada hilo calcule la función solo para el rango de índices que le corresponde y medir el tiempo de ejecución de ambas versiones para calcular el speedup para `1`, `2`, `4` y `8` hilos.
+
+f) Verificar que la versión secuencial y la versión paralela produzcan resultados equivalentes.
+
+g) Explicar si para este ejemplo debería beneficiarse más del paralelismo que una operación simple como:
+
+```text
+y[i] = x[i] + 1
+```
+
+h) Analizar qué ocurre cuando `N` es pequeño y cuando `N` es muy grande.
+
+---
+
+## Ejercicio 3: Integración numérica usando la regla del trapecio
+
+Codificar un programa en C++ que aproxime la integral definida de una función usando la regla del trapecio.
+
+Usar la función:
+
+```text
+f(x) = 4 / (1 + x²)
+```
+
+en el intervalo:
+
+```text
+0 <= x <= 1
+```
+
+La integral exacta de esta función en ese intervalo es π:
+
+```text
+∫₀¹ 4 / (1 + x²) dx = π
+```
+
+Aproximar la integral usando:
+
+```text
+h = (b - a) / N
+```
+
+```text
+integral ≈ h * [ (f(a) + f(b)) / 2 + f(a+h) + f(a+2h) + ... + f(a+(N-1)h) ]
+```
+
+### Incisos
+
+a) Identificar si el problema es principalmente **CPU-bound** o **memory-bound**. Justificar la respuesta.
+
+b) Implementar la función:
+
+```cpp
+double f(double x);
+```
+
+c) Implementar una versión secuencial:
+
+```cpp
+double integrar_secuencial(double a, double b, long long N);
+```
+
+d) Implementar una versión paralela:
+
+```cpp
+double integrar_paralelo(double a, double b, long long N, int num_hilos);
+```
+
+e) Usar un `struct` para guardar la información de cada hilo. Por ejemplo:
+
+```cpp
+struct ThreadInfo
+{
+    int id;
+    long long start;
+    long long end;
+    double a;
+    double h;
+    double suma_parcial;
+};
+```
+
+f) Hacer que cada hilo calcule una suma parcial de la integral.
+
+g) Sumar los resultados parciales en el programa principal.
+
+h) Medir el tiempo secuencial y paralelo usando:
+
+```cpp
+clock_gettime(CLOCK_REALTIME, &ti);
+```
+
+i) Calcular el speedup para `1`, `2`, `4` y `8` hilos.
+
+j) Comparar el valor aproximado obtenido con el valor de π.
+
+k) Analizar si el problema escala mejor que una tarea dominada por accesos a memoria.
+
+---
+
+## Ejercicio 4: Experimento de false sharing con contadores
+
+Codificar un programa en C++ que mida el efecto de tener varios contadores cercanos en memoria.
+
+Cada hilo debe incrementar su propio contador muchas veces. Implementar dos casos:
+
+Caso 1: contadores cercanos en memoria.
+
+```cpp
+vector<long long> contadores(num_hilos, 0);
+```
+
+Cada hilo debe modificar:
+
+```cpp
+contadores[id_hilo]
+```
+
+Caso 2: contadores separados en memoria.
+
+```cpp
+vector<long long> contadores(num_hilos * separacion, 0);
+```
+
+Cada hilo debe modificar:
+
+```cpp
+contadores[id_hilo * separacion]
+```
+
+Usar, por ejemplo:
+
+```cpp
+separacion = 16;
+```
+
+Si `long long` ocupa 8 bytes, una separación de 16 posiciones equivale aproximadamente a 128 bytes.
+
+### Incisos
+
+a) Identificar si el problema es principalmente **CPU-bound**, **memory-bound** o si está dominado por efectos de coherencia de caché. Justificar la respuesta.
+
+b) Implementar una función que incremente un contador muchas veces:
+
+```cpp
+void incrementar_contador(long long* contador, long long repeticiones);
+```
+
+c) Implementar una prueba para contadores cercanos en memoria.
+
+d) Implementar una prueba para contadores separados en memoria.
+
+e) Usar un `struct` para guardar la información de cada hilo. Por ejemplo:
+
+```cpp
+struct ThreadInfo
+{
+    int id;
+    long long repeticiones;
+    vector<long long>* contadores;
+    int separacion;
+};
+```
+
+f) Medir el tiempo de ambas pruebas usando:
+
+```cpp
+clock_gettime(CLOCK_REALTIME, &ti);
+```
+
+g) Probar con `1`, `2`, `4` y `8` hilos.
+
+h) Comparar los tiempos obtenidos con contadores cercanos y contadores separados.
+
+i) Explicar por qué puede haber diferencia de tiempo si cada hilo modifica un contador distinto.
+
+j) Relacionar los resultados con los conceptos de línea de caché, coherencia de caché y *false sharing*.
+
+---
+
+## Entregable
+
+Entregar:
+
+a) Código fuente en C++ para cada ejercicio.
+
+b) Clasificación de cada problema como **CPU-bound**, **memory-bound** o dominado por coherencia de caché.
+
+c) Justificación de la clasificación realizada.
+
+d) Tabla de tiempos para `1`, `2`, `4` y `8` hilos.
+
+e) Cálculo de speedup.
+
+f) Análisis breve de los resultados obtenidos.
+
+g) Conclusión respondiendo:
+
+```text
+¿Cuándo el uso de hilos mejora claramente el tiempo de ejecución y cuándo sus beneficios pueden verse limitados?
+```
