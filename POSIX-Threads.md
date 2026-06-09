@@ -7,7 +7,6 @@
 - [Programa secuencial](#programa-secuencial)
 - [Primer programa con `std::thread`](#primer-programa-con-stdthread)
 - [La función `join`](#la-función-join)
-- [Medición de tiempo con `clock_gettime`](#medición-de-tiempo-con-clock_gettime)
 - [CPU-bound y memory-bound](#cpu-bound-y-memory-bound)
 - [Ejemplo CPU-bound: conteo de números primos](#ejemplo-cpu-bound-conteo-de-números-primos)
 - [Ejemplo memory-bound: suma de vectores](#ejemplo-memory-bound-suma-de-vectores)
@@ -187,34 +186,6 @@ h2.join();
 La función `join()` indica que el programa principal debe esperar a que el hilo correspondiente termine su trabajo.
 
 Si se omite `join()`, el programa puede terminar antes de que los hilos completen su ejecución. Por ello, en los ejemplos básicos, todo hilo creado debe tener su respectivo `join()`.
-
-# Medición de tiempo con `clock_gettime`
-
-En este curso se usará `clock_gettime` para medir el tiempo de ejecución. La idea general es guardar el tiempo antes de ejecutar una sección del código y volver a guardar el tiempo después. Luego se calcula la diferencia.
-
-La función auxiliar usada en los ejemplos será:
-
-```cpp
-double calcular_segundos(timespec ti, timespec tf)
-{
-    return (tf.tv_sec - ti.tv_sec) +
-           (tf.tv_nsec - ti.tv_nsec) / 1000000000.0;
-}
-```
-
-El patrón de medición será:
-
-```cpp
-timespec ti, tf;
-
-clock_gettime(CLOCK_REALTIME, &ti);
-
-// Código que se desea medir
-
-clock_gettime(CLOCK_REALTIME, &tf);
-
-cout << "Tiempo: " << calcular_segundos(ti, tf) << " segundos" << endl;
-```
 
 # CPU-bound y memory-bound
 
