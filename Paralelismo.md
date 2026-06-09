@@ -87,41 +87,42 @@ Este tipo de paralelismo depende del ILP disponible en el programa y de las depe
 
 ### Definición
 
-El *Thread Level Parallelism* consiste en ejecutar varios flujos de ejecución de forma concurrente o paralela. Estos flujos pueden ser procesos o hilos, dependiendo del modelo de programación utilizado.
-
-A diferencia del paralelismo por instrucciones o del paralelismo SIMD, donde el paralelismo ocurre principalmente dentro del procesador, en el *Thread Level Parallelism* el programa se divide en tareas que pueden ejecutarse en paralelo sobre uno o más núcleos.
+El *Thread Level Parallelism* consiste en ejecutar varios flujos de ejecución, como procesos o hilos, de forma concurrente o paralela.
 
 ### Procesos vs hilos
 
-Un proceso posee su propio espacio de memoria. Esto significa que, en general, las variables de un proceso no son directamente accesibles desde otro proceso.
-
-Un hilo, en cambio, pertenece a un proceso y comparte memoria con otros hilos del mismo proceso. Por ello, varios hilos pueden acceder a las mismas variables globales, al heap y a otros recursos compartidos.
-
-Esta diferencia es importante porque define la forma en que las tareas se comunican:
-
-- En un modelo basado en hilos, la comunicación puede realizarse mediante memoria compartida.
-- En un modelo basado en procesos, la comunicación requiere mecanismos adicionales, como archivos, tuberías, sockets o paso de mensajes.
+Un proceso posee su propio espacio de memoria. Un hilo, en cambio, comparte memoria con otros hilos del mismo proceso.
 
 ### Idea principal
 
-La idea principal es dividir un programa en varias tareas que puedan ejecutarse de manera independiente o parcialmente independiente.
+El programa se divide en tareas que pueden ejecutarse de manera independiente o parcialmente independiente.
 
-Por ejemplo, si se desea sumar un arreglo grande, el trabajo puede dividirse entre varios hilos:
+### Ejemplo
 
-- Hilo 1: suma la primera parte del arreglo.
-- Hilo 2: suma la segunda parte del arreglo.
-- Hilo 3: suma la tercera parte del arreglo.
+Una suma de arreglo puede dividirse entre varios hilos:
+
+- Hilo 1: suma la primera mitad del arreglo.
+- Hilo 2: suma la segunda mitad del arreglo.
 - El programa principal combina los resultados parciales.
 
-Este modelo permite aprovechar procesadores multinúcleo, donde distintos hilos pueden ejecutarse simultáneamente en diferentes núcleos físicos.
+### Ventajas
 
-### Relación con POSIX Threads
+- Mayor aprovechamiento de procesadores multinúcleo.
+- Mejor throughput.
+- Posibilidad de ocultar latencias largas.
 
-Una forma clásica de implementar *Thread Level Parallelism* en sistemas Unix/Linux es mediante POSIX Threads, también conocido como `pthreads`.
+### Desventajas
 
-POSIX Threads permite crear varios hilos dentro de un mismo proceso. Estos hilos comparten el mismo espacio de memoria, por lo que pueden cooperar en una tarea común. Sin embargo, al compartir memoria también aparecen problemas como condiciones de carrera, necesidad de sincronización y contención por recursos compartidos.
+- Overhead de creación y gestión de hilos.
+- Necesidad de sincronización.
+- Condiciones de carrera.
+- Contención por recursos compartidos.
 
-Para revisar la creación básica de hilos, espera de finalización y sincronización mediante POSIX Threads, ver: [POSIX Threads](https://github.com/Stefano1511/arquitectura-de-computadoras/wiki/POSIX-Threads).
+### Relación con la programación usando hilos
+
+El *Thread Level Parallelism* puede implementarse mediante hilos creados por el programa. En C++, esto puede realizarse usando `std::thread`, que permite ejecutar funciones en paralelo dentro del mismo proceso.
+
+Para revisar ejemplos prácticos con creación de hilos, uso de `join`, medición de tiempo, tareas CPU-bound y tareas memory-bound, revisar: [Hilos en C++ para paralelismo](https://github.com/Stefano1511/arquitectura-de-computadoras/wiki/Hilos-en-Cpp-y-paralelismo-a-nivel-de-tareas).
 
 ### Relación con arquitecturas multicore
 
