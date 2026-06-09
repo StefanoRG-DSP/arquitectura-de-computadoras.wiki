@@ -37,7 +37,8 @@ Antes de crear hilos, conviene observar qué ocurre en un programa puramente sec
 
 ```cpp
 #include <iostream>
-#include <unistd.h>
+#include <thread>
+#include <chrono>
 #include <ctime>
 
 using namespace std;
@@ -52,7 +53,7 @@ void fun1()
 {
     for (int i = 0; i < 5; i++)
     {
-        sleep(1);
+        this_thread::sleep_for(chrono::seconds(1));
         cout << "fun1 iteración " << i << endl;
     }
 }
@@ -61,7 +62,7 @@ void fun2()
 {
     for (int i = 0; i < 5; i++)
     {
-        sleep(1);
+        this_thread::sleep_for(chrono::seconds(1));
         cout << "fun2 iteración " << i << endl;
     }
 }
@@ -99,7 +100,7 @@ Para que dos funciones puedan ejecutarse de forma concurrente, se pueden crear h
 ```cpp
 #include <iostream>
 #include <thread>
-#include <unistd.h>
+#include <chrono>
 #include <ctime>
 
 using namespace std;
@@ -114,7 +115,7 @@ void fun1()
 {
     for (int i = 0; i < 5; i++)
     {
-        sleep(1);
+        this_thread::sleep_for(chrono::seconds(1));
         cout << "fun1 iteración " << i << endl;
     }
 }
@@ -123,7 +124,7 @@ void fun2()
 {
     for (int i = 0; i < 5; i++)
     {
-        sleep(1);
+        this_thread::sleep_for(chrono::seconds(1));
         cout << "fun2 iteración " << i << endl;
     }
 }
@@ -308,6 +309,8 @@ long long contar_primos_paralelo(long long N, int num_hilos)
     vector<thread> hilos;
     vector<ThreadInfo> info(num_hilos);
 
+    hilos.reserve(num_hilos);
+
     long long bloque = N / num_hilos;
 
     for (int i = 0; i < num_hilos; i++)
@@ -358,6 +361,17 @@ int main(int argc, char* argv[])
     if (argc >= 3)
     {
         num_hilos = atoi(argv[2]);
+    }
+
+    if (N < 1 || num_hilos < 1)
+    {
+        cout << "Uso: " << argv[0] << " <N> <num_hilos>" << endl;
+        return 1;
+    }
+
+    if (num_hilos > N)
+    {
+        num_hilos = (int)N;
     }
 
     timespec ti, tf;
@@ -499,7 +513,9 @@ void suma_paralela(const vector<float>& v1,
     vector<thread> hilos;
     vector<ThreadInfo> info(num_hilos);
 
-    int N = v1.size();
+    hilos.reserve(num_hilos);
+
+    int N = (int)v1.size();
     int bloque = N / num_hilos;
 
     for (int i = 0; i < num_hilos; i++)
@@ -530,6 +546,20 @@ void suma_paralela(const vector<float>& v1,
     }
 }
 
+bool verificar_resultado(const vector<float>& a,
+                         const vector<float>& b)
+{
+    for (int i = 0; i < (int)a.size(); i++)
+    {
+        if (a[i] != b[i])
+        {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 int main(int argc, char* argv[])
 {
     int N = 50000000;
@@ -543,6 +573,17 @@ int main(int argc, char* argv[])
     if (argc >= 3)
     {
         num_hilos = atoi(argv[2]);
+    }
+
+    if (N < 1 || num_hilos < 1)
+    {
+        cout << "Uso: " << argv[0] << " <N> <num_hilos>" << endl;
+        return 1;
+    }
+
+    if (num_hilos > N)
+    {
+        num_hilos = N;
     }
 
     vector<float> v1(N);
@@ -570,6 +611,8 @@ int main(int argc, char* argv[])
     cout << "Hilos: " << num_hilos << endl;
     cout << "Resultado secuencial v3[N-1]: " << v3_sec[N - 1] << endl;
     cout << "Resultado paralelo v3[N-1]: " << v3_par[N - 1] << endl;
+    cout << "Resultados equivalentes: "
+         << (verificar_resultado(v3_sec, v3_par) ? "sí" : "no") << endl;
     cout << "Tiempo secuencial: " << tiempo_sec << " segundos" << endl;
     cout << "Tiempo paralelo: " << tiempo_par << " segundos" << endl;
     cout << "Speedup: " << tiempo_sec / tiempo_par << endl;
@@ -799,8 +842,8 @@ f) Hacer que cada hilo calcule una suma parcial de la integral y sumar los resul
 
 g) Medir el tiempo secuencial y paralelo y calcular el speedup para `1`, `2`, `4` y `8` hilos.
 
-j) Comparar el valor aproximado obtenido con el valor de π.
+h) Comparar el valor aproximado obtenido con el valor de π.
 
-k) Analizar si el problema escala mejor que una tarea dominada por accesos a memoria.
+i) Analizar si el problema escala mejor que una tarea dominada por accesos a memoria.
 
 ---
