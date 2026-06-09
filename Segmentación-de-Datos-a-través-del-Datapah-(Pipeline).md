@@ -738,7 +738,33 @@ La superescalaridad exige más hardware, porque se requieren más unidades de ej
 | Supersegmentación | Dividir el pipeline en etapas más pequeñas. | Mayor frecuencia y más solapamiento temporal. | Mayor penalidad ante stalls y saltos. |
 | Superescalaridad | Ejecutar varias instrucciones por ciclo. | Paralelismo explícito entre instrucciones. | Más hardware y detección de dependencias. |
 
-## 15. Referencias
+## Ejercicio: Tiempo de ejecución con y sin pipeline
+
+
+Se tiene el siguiente fragmento de código en ensamblador MIPS:
+
+```asm
+	addi $2, $0, 1      # $2 = 1
+	addi $3, $0, 3      # $3 = 3
+
+	add $1, $1, $2      # $1 = $1 + 1
+	addi $2, $2, 1      # $2 = 2
+
+	add $1, $1, $2      # $1 = $1 + 2
+	addi $2, $2, 1      # $2 = 3
+
+done:
+	sb $2, 0($8)        # guarda 3
+	sb $3, 4($8)        # guarda 3
+	sb $0, 8($8)        # guarda 0
+
+El objetivo es calcular el tiempo total de ejecución considerando tres escenarios:
+
+a) Ejecución sin pipeline.
+b) Ejecución con pipeline sin forwarding, pero permitiendo stalling.
+c) Ejecución con pipeline con forwarding, pero permitiendo stalling cuando sea necesario.
+
+## Referencias
 
 1. Patterson, D. A., & Hennessy, J. L. (2016). *Computer Organization and Design: The Hardware/Software Interface*. Morgan Kaufmann.
 2. MIPS Technologies. *MIPS® Architecture for Programmers Volume II-A: The MIPS32® Instruction Set Manual, Revision 6.06*.  
