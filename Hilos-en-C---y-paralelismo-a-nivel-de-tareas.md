@@ -1,6 +1,4 @@
-# Hilos en C++ y paralelismo a nivel de tareas
-
-## Contenidos
+# Contenidos
 
 - [Introducción](#introducción)
 - [Beneficios](#beneficios)
