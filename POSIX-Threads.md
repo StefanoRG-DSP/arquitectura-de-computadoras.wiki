@@ -619,3 +619,6 @@ Sin embargo, el paralelismo no garantiza una mejora automática. El resultado de
 El ejemplo de conteo de primos muestra un caso CPU-bound, donde el paralelismo suele ser más efectivo. El ejemplo de suma de vectores muestra un caso memory-bound, donde el beneficio puede ser menor o incluso negativo.
 
 Por ello, al usar hilos no basta con paralelizar el código. También es necesario medir el tiempo de ejecución y analizar si el tipo de problema realmente se beneficia del paralelismo.
+
+# Ejercicios
+
