@@ -137,7 +137,7 @@ Sin embargo, crear varios hilos no garantiza automáticamente una mejora de rend
 - La sincronización entre tareas.
 - La contención por memoria compartida.
 - La cantidad de núcleos físicos disponibles.
-- La jerarquía de memoria y la coherencia de caché.
+- La jerarquía de memoria y la [coherencia de caché](https://github.com/Stefano1511/arquitectura-de-computadoras/wiki/Coherencia-de-Cache).
 
 ## 5. Paralelismo por múltiples núcleos
 
