@@ -761,8 +761,6 @@ h = (b - a) / N
 integral ≈ h * [ (f(a) + f(b)) / 2 + f(a+h) + f(a+2h) + ... + f(a+(N-1)h) ]
 ```
 
-### Incisos
-
 a) Identificar si el problema es principalmente **CPU-bound** o **memory-bound**. Justificar la respuesta.
 
 b) Implementar la función:
@@ -797,122 +795,12 @@ struct ThreadInfo
 };
 ```
 
-f) Hacer que cada hilo calcule una suma parcial de la integral.
+f) Hacer que cada hilo calcule una suma parcial de la integral y sumar los resultados parciales en el programa principal.
 
-g) Sumar los resultados parciales en el programa principal.
-
-h) Medir el tiempo secuencial y paralelo usando:
-
-```cpp
-clock_gettime(CLOCK_REALTIME, &ti);
-```
-
-i) Calcular el speedup para `1`, `2`, `4` y `8` hilos.
+g) Medir el tiempo secuencial y paralelo y calcular el speedup para `1`, `2`, `4` y `8` hilos.
 
 j) Comparar el valor aproximado obtenido con el valor de π.
 
 k) Analizar si el problema escala mejor que una tarea dominada por accesos a memoria.
 
 ---
-
-## Ejercicio 4: Experimento de false sharing con contadores
-
-Codificar un programa en C++ que mida el efecto de tener varios contadores cercanos en memoria.
-
-Cada hilo debe incrementar su propio contador muchas veces. Implementar dos casos:
-
-Caso 1: contadores cercanos en memoria.
-
-```cpp
-vector<long long> contadores(num_hilos, 0);
-```
-
-Cada hilo debe modificar:
-
-```cpp
-contadores[id_hilo]
-```
-
-Caso 2: contadores separados en memoria.
-
-```cpp
-vector<long long> contadores(num_hilos * separacion, 0);
-```
-
-Cada hilo debe modificar:
-
-```cpp
-contadores[id_hilo * separacion]
-```
-
-Usar, por ejemplo:
-
-```cpp
-separacion = 16;
-```
-
-Si `long long` ocupa 8 bytes, una separación de 16 posiciones equivale aproximadamente a 128 bytes.
-
-### Incisos
-
-a) Identificar si el problema es principalmente **CPU-bound**, **memory-bound** o si está dominado por efectos de coherencia de caché. Justificar la respuesta.
-
-b) Implementar una función que incremente un contador muchas veces:
-
-```cpp
-void incrementar_contador(long long* contador, long long repeticiones);
-```
-
-c) Implementar una prueba para contadores cercanos en memoria.
-
-d) Implementar una prueba para contadores separados en memoria.
-
-e) Usar un `struct` para guardar la información de cada hilo. Por ejemplo:
-
-```cpp
-struct ThreadInfo
-{
-    int id;
-    long long repeticiones;
-    vector<long long>* contadores;
-    int separacion;
-};
-```
-
-f) Medir el tiempo de ambas pruebas usando:
-
-```cpp
-clock_gettime(CLOCK_REALTIME, &ti);
-```
-
-g) Probar con `1`, `2`, `4` y `8` hilos.
-
-h) Comparar los tiempos obtenidos con contadores cercanos y contadores separados.
-
-i) Explicar por qué puede haber diferencia de tiempo si cada hilo modifica un contador distinto.
-
-j) Relacionar los resultados con los conceptos de línea de caché, coherencia de caché y *false sharing*.
-
----
-
-## Entregable
-
-Entregar:
-
-a) Código fuente en C++ para cada ejercicio.
-
-b) Clasificación de cada problema como **CPU-bound**, **memory-bound** o dominado por coherencia de caché.
-
-c) Justificación de la clasificación realizada.
-
-d) Tabla de tiempos para `1`, `2`, `4` y `8` hilos.
-
-e) Cálculo de speedup.
-
-f) Análisis breve de los resultados obtenidos.
-
-g) Conclusión respondiendo:
-
-```text
-¿Cuándo el uso de hilos mejora claramente el tiempo de ejecución y cuándo sus beneficios pueden verse limitados?
-```
