@@ -139,80 +139,549 @@ Sin embargo, crear varios hilos no garantiza automáticamente una mejora de rend
 - La cantidad de núcleos físicos disponibles.
 - La jerarquía de memoria y la [coherencia de caché](https://github.com/Stefano1511/arquitectura-de-computadoras/wiki/Coherencia-de-Cache).
 
-## 5. Paralelismo por múltiples núcleos
-
-### Definición
-Consiste en integrar varios núcleos completos dentro de un mismo chip.
-
-### Idea principal
-Cada núcleo puede ejecutar su propio flujo de instrucciones, lo que permite verdadero paralelismo entre hilos o procesos.
-
-### Características
-- Cada núcleo tiene su propio pipeline.
-- Cada núcleo posee unidades funcionales propias.
-- Puede existir memoria caché privada y compartida.
-- Se requiere coherencia de caché.
-
-### Ejemplo
-En una CPU de 4 núcleos, cuatro hilos pueden ejecutarse físicamente al mismo tiempo, siempre que el sistema operativo los planifique en núcleos distintos.
-
-### Conceptos asociados
-- CMP
-- Multicore
-- SMT / Hyper-Threading
-- Coherencia de caché
-- Protocolos MESI/MOESI
-# Consideraciones
-Las formas de paralelismo previamente mencionadas asumen un control de flujo single sequential por el compilador. Esto determina el orden de
-ejecución.
-- Desde el punto de vista del programador tiene la ventaja de programación secuencial y ejecución de instrucciones en paralelo.
-- Límites alcanzados - Ley de Moore → incrementar el tamaño de la memoria caché (más transistores en el integrado de Si)
-- ¿Problema? Penalización por mayores tiempos de acceso.
 
 # Métricas para evaluar el nivel de paralelismo
 
-## Ley de Amdalh
+## Ley de Amdahl
 
 ## Ley de Gustafson (Gustafson-Barsis)
+
 - Nace como respuesta a la Ley de Amdahl.
-- Su definición no está basada en el tiempo de ejecución sino en la cantidad de trabajo que se puede ahorrar ante el procesamiento paralelo.
-- Esta ley postula que a medida que aumentamos el tamaño total de los problemas a resolver, se aprovecha de manera efectiva la computación paralela.
+- Su definición no está basada en el tiempo de ejecución fijo, sino en cuánto trabajo puede crecer cuando se dispone de más procesadores.
+- Esta ley postula que, a medida que aumentamos el tamaño total del problema a resolver, se puede aprovechar de manera efectiva la computación paralela.
+- Es útil cuando el tamaño del problema escala con el número de procesadores.
+
 <img width="1177" height="226" alt="image" src="https://github.com/user-attachments/assets/c6eb16cd-8c3a-48e3-90b4-59f038182eb7" />
-Figura: (Izquierda) Representación gráfica de la postulación de la Ley de Amdahl. (Derecha) Escalamiento siguiendo la Ley de Gustafson basado en la idea de E. Barsis at Sandia [1]
 
+Figura: (Izquierda) Representación gráfica de la postulación de la Ley de Amdahl. (Derecha) Escalamiento siguiendo la Ley de Gustafson basado en la idea de E. Barsis at Sandia [1].
 
-Scaled SUP = (Tiempo que toma el trabajo a realizar) / (Tiempo que toma el trabajo usando N procesadores)
+Definimos:
 
-Scaled SUP = (s + Np) / (s+p) = (s + Np) = Ns + N(1-s) + Np = N + (1-N)s
+```text
+P = número de procesadores
+s = fracción serial
+p = fracción paralelizable
+s + p = 1
+S_G = speedup escalado según Gustafson
+E = eficiencia
+```
 
+El speedup escalado se define como:
 
-## Ley de Karp-Flat
+```text
+S_G = (Tiempo que tomaría ejecutar el trabajo escalado en un procesador) / (Tiempo que toma ejecutar el trabajo escalado en P procesadores)
+```
 
-- Es una métrica alternativa para medir el rendimiento de un algoritmo paralelo propuesto por Alan H. Karp y Horace P. Flatt
-- Se introduce el concepto de “fracción serial determinada”, el cual es una medida de la fracción de la ejecución de un programa paralelo que es
-inherentemente secuencial. Por tanto, no se calcula propiamente un SUP pero sí ayuda a entender la eficiencia del paralelismo en un programa.
-- La diferencia con la ley de Amdahl es que Karp-Flatt reconoce que la fracción paralelizable no está libre de ser afectada por carga de trabajo y arquitectura del sistema. 
+Si la parte serial no escala, pero la parte paralelizable sí crece con el número de procesadores, entonces:
 
-Ts: Tiempo sin mejora
+```text
+S_G = (s + Pp) / (s + p)
+```
 
-Tm: Tiempo con mejora
+Como:
 
-SUP = Ts / Tm
+```text
+s + p = 1
+```
 
-Idealmente: SUP = N
+Entonces:
 
-En la práctica, sea f' la fracción serial: Tm = (f')(Ts) + (1-f') Ts / N
+```text
+S_G = s + Pp
+```
 
-Por Amdahl: SUP = 1 / (f' + (1-f’) / N)
+También puede escribirse como:
 
-Despejando: f’ = (1 / SUP - 1 / N) / (1 - 1 / N)
+```text
+S_G = P + (1 - P)s
+```
 
-A diferencia de las leyes anteriores, esta ley busca predecir la fracción serial efectiva, la cual incluye overhead, sincronización, comunicación, entre otros.
+### Ejemplo
 
-<!-- ## Isoeficiencia
-- Esta métrica está propuesta para evaluar la escalabilidad de algoritmos paralelos.
-- La idea es evaluar el aumento de tamaño del problema y el número de procesadores mientras se mantiene una eficiencia constante.
-- Busca responder la pregunta ¿cuánto más necesito aumentar el tamaño del problema para mantener la misma eficiencia de un algoritmo paralelo?-->
+Supongamos que un programa tiene:
+
+```text
+s = 0.10
+p = 0.90
+P = 8 procesadores
+```
+
+Aplicando la Ley de Gustafson:
+
+```text
+S_G = s + Pp
+S_G = 0.10 + 8(0.90)
+S_G = 0.10 + 7.20
+S_G = 7.30
+```
+
+También usando la forma equivalente:
+
+```text
+S_G = P + (1 - P)s
+S_G = 8 + (1 - 8)(0.10)
+S_G = 8 - 0.70
+S_G = 7.30
+```
+
+Por tanto, el speedup escalado es:
+
+```text
+S_G = 7.30
+```
+
+Esto significa que, bajo el enfoque de Gustafson, si el problema crece junto con el número de procesadores, el programa puede alcanzar un rendimiento cercano al ideal. Para 8 procesadores, el speedup ideal sería 8, pero en este caso se obtiene 7.30 debido a que todavía existe una parte serial del 10%.
+
+La eficiencia sería:
+
+```text
+E = S_G / P
+E = 7.30 / 8
+E = 0.9125
+E = 91.25%
+```
+
+## Ley de Karp-Flatt
+
+- Es una métrica alternativa para medir el rendimiento de un algoritmo paralelo propuesta por Alan H. Karp y Horace P. Flatt.
+- Se introduce el concepto de “fracción serial determinada”, el cual es una medida de la fracción efectiva de la ejecución de un programa paralelo que se comporta como secuencial.
+- Por tanto, no calcula propiamente un nuevo speedup, sino que ayuda a interpretar qué tan eficiente está siendo el paralelismo en un programa.
+- La diferencia con la Ley de Amdahl es que Karp-Flatt reconoce que la fracción paralelizable no está libre de ser afectada por carga de trabajo, sincronización, comunicación, balance de carga y arquitectura del sistema.
+
+Definimos:
+
+```text
+P = número de procesadores
+T1 = tiempo de ejecución usando un procesador
+TP = tiempo de ejecución usando P procesadores
+S = speedup medido
+f' = fracción serial efectiva
+```
+
+El speedup medido se define como:
+
+```text
+S = T1 / TP
+```
+
+Idealmente:
+
+```text
+S = P
+```
+
+En la práctica, sea `f'` la fracción serial efectiva:
+
+```text
+TP = f'T1 + (1 - f')T1 / P
+```
+
+Entonces, de forma equivalente:
+
+```text
+S = 1 / (f' + (1 - f') / P)
+```
+
+Despejando la fracción serial efectiva:
+
+```text
+f' = (1 / S - 1 / P) / (1 - 1 / P)
+```
+
+A diferencia de las leyes anteriores, esta métrica busca estimar la fracción serial efectiva, la cual incluye overhead, sincronización, comunicación, desbalance de carga, contención de memoria, entre otros factores.
+
+### Ejemplo
+
+Supongamos que un programa se ejecuta con los siguientes tiempos:
+
+```text
+T1 = 100 s
+TP = 20 s
+P = 8 procesadores
+```
+
+Primero calculamos el speedup medido:
+
+```text
+S = T1 / TP
+S = 100 / 20
+S = 5
+```
+
+El speedup ideal con 8 procesadores sería:
+
+```text
+S ideal = 8
+```
+
+Sin embargo, el speedup real es solo 5. Ahora calculamos la fracción serial efectiva usando Karp-Flatt:
+
+```text
+f' = (1 / S - 1 / P) / (1 - 1 / P)
+```
+
+Reemplazando:
+
+```text
+f' = (1 / 5 - 1 / 8) / (1 - 1 / 8)
+f' = (0.20 - 0.125) / 0.875
+f' = 0.075 / 0.875
+f' = 0.0857
+```
+
+Por tanto:
+
+```text
+f' ≈ 0.0857
+f' ≈ 8.57%
+```
+
+Esto significa que, aunque el programa pueda parecer altamente paralelizable, en la ejecución real existe una fracción serial efectiva de aproximadamente 8.57%. Esta fracción no representa solamente código secuencial, sino también efectos prácticos como sincronización, comunicación, overhead, espera entre hilos o procesos, acceso a memoria y desbalance de carga.
+
+Podemos verificar el resultado reconstruyendo el tiempo paralelo:
+
+```text
+TP = f'T1 + (1 - f')T1 / P
+TP = (0.0857)(100) + (1 - 0.0857)(100) / 8
+TP = 8.57 + 0.9143(12.5)
+TP = 8.57 + 11.43
+TP = 20 s
+```
+
+El resultado coincide con el tiempo medido, por lo que el cálculo es consistente.
+
+## Isoeficiencia
+
+- Esta métrica se usa para evaluar la escalabilidad de algoritmos paralelos.
+- La idea central es analizar cuánto debe crecer el tamaño del problema cuando aumenta el número de procesadores, manteniendo constante la eficiencia.
+- Busca responder la pregunta: ¿cuánto más necesito aumentar el tamaño del problema para mantener la misma eficiencia de un algoritmo paralelo?
+- Es una métrica especialmente útil porque no evalúa solamente el speedup, sino la relación entre el crecimiento del problema, el número de procesadores y el overhead paralelo.
+- En general, un algoritmo es más escalable si su función de isoeﬁciencia crece lentamente.
+- Si la función de isoeﬁciencia crece linealmente con el número de procesadores, el algoritmo suele considerarse altamente escalable.
+- Si crece de forma cuadrática, cúbica o exponencial, se necesitará aumentar demasiado el tamaño del problema para conservar la misma eficiencia.
+
+Definimos:
+
+```text
+W = tamaño del problema o trabajo total del algoritmo secuencial
+P = número de procesadores
+T1 = tiempo de ejecución usando un procesador
+TP = tiempo de ejecución usando P procesadores
+S = speedup
+E = eficiencia
+To = overhead paralelo
+```
+
+El speedup se define como:
+
+```text
+S = T1 / TP
+```
+
+La eficiencia se define como:
+
+```text
+E = S / P
+```
+
+Como:
+
+```text
+S = T1 / TP
+```
+
+Entonces:
+
+```text
+E = T1 / (P TP)
+```
+
+Si tomamos el trabajo secuencial como:
+
+```text
+W = T1
+```
+
+Entonces:
+
+```text
+E = W / (P TP)
+```
+
+En un sistema paralelo real, el tiempo paralelo no solo contiene el trabajo útil dividido entre los procesadores. También contiene overhead.
+
+Por ello, se define el overhead paralelo como:
+
+```text
+To = PTP - W
+```
+
+Donde:
+
+```text
+PTP = costo total paralelo
+W = trabajo útil
+To = trabajo adicional debido al paralelismo
+```
+
+Este overhead puede incluir:
+
+```text
+- comunicación
+- sincronización
+- espera entre procesadores
+- desbalance de carga
+- trabajo redundante
+- planificación de hilos o procesos
+- contención de memoria
+```
+
+A partir de:
+
+```text
+To = PTP - W
+```
+
+Despejamos:
+
+```text
+PTP = W + To
+```
+
+Reemplazando en la eficiencia:
+
+```text
+E = W / (PTP)
+```
+
+Se obtiene:
+
+```text
+E = W / (W + To)
+```
+
+Esta expresión muestra que la eficiencia depende de la relación entre el trabajo útil `W` y el overhead paralelo `To`.
+
+Si se desea mantener una eficiencia constante, entonces:
+
+```text
+E = W / (W + To)
+```
+
+Despejando:
+
+```text
+E(W + To) = W
+```
+
+```text
+EW + ETo = W
+```
+
+```text
+ETo = W - EW
+```
+
+```text
+ETo = W(1 - E)
+```
+
+```text
+W = ETo / (1 - E)
+```
+
+Por tanto:
+
+```text
+W = KTo
+```
+
+Donde:
+
+```text
+K = E / (1 - E)
+```
+
+Como `E` es constante, `K` también es constante.
+
+Por eso, para mantener una eficiencia constante, el tamaño del problema debe crecer proporcionalmente al overhead paralelo:
+
+```text
+W ∝ To
+```
+
+La función de isoeﬁciencia se obtiene expresando el tamaño del problema `W` como función del número de procesadores `P`:
+
+```text
+W = f(P)
+```
+
+Esta función indica cómo debe crecer el tamaño del problema cuando aumenta el número de procesadores para mantener la misma eficiencia.
+
+### Interpretación
+
+Si un algoritmo tiene overhead:
+
+```text
+To = P
+```
+
+Entonces la función de isoeﬁciencia será aproximadamente:
+
+```text
+W = O(P)
+```
+
+Esto indica buena escalabilidad, porque el problema solo debe crecer linealmente con el número de procesadores.
+
+Si el overhead es:
+
+```text
+To = P^2
+```
+
+Entonces:
+
+```text
+W = O(P^2)
+```
+
+Esto indica menor escalabilidad, porque el problema debe crecer cuadráticamente para mantener la misma eficiencia.
+
+Si el overhead es:
+
+```text
+To = 2^P
+```
+
+Entonces:
+
+```text
+W = O(2^P)
+```
+
+Esto indica mala escalabilidad, porque el tamaño del problema tendría que crecer exponencialmente para conservar la misma eficiencia.
+
+### Ejemplo
+
+Supongamos que un algoritmo paralelo tiene un overhead aproximado dado por:
+
+```text
+To = P^2
+```
+
+Además, queremos mantener una eficiencia constante de:
+
+```text
+E = 0.80
+```
+
+Primero calculamos:
+
+```text
+K = E / (1 - E)
+K = 0.80 / (1 - 0.80)
+K = 0.80 / 0.20
+K = 4
+```
+
+Por tanto, para mantener eficiencia constante:
+
+```text
+W = KTo
+W = 4To
+```
+
+Como:
+
+```text
+To = P^2
+```
+
+Entonces:
+
+```text
+W = 4P^2
+```
+
+Por tanto, la función de isoeﬁciencia es:
+
+```text
+W = O(P^2)
+```
+
+Ahora evaluemos algunos casos:
+
+```text
+Para P = 4:
+
+To = P^2
+To = 4^2
+To = 16
+
+W = 4To
+W = 4(16)
+W = 64
+```
+
+```text
+Para P = 8:
+
+To = P^2
+To = 8^2
+To = 64
+
+W = 4To
+W = 4(64)
+W = 256
+```
+
+```text
+Para P = 16:
+
+To = P^2
+To = 16^2
+To = 256
+
+W = 4To
+W = 4(256)
+W = 1024
+```
+
+Esto significa que si duplicamos el número de procesadores, el tamaño del problema debe multiplicarse por 4 para mantener la misma eficiencia.
+
+Verificamos con la fórmula:
+
+```text
+E = W / (W + To)
+```
+
+Para `P = 8`:
+
+```text
+To = 64
+W = 256
+
+E = W / (W + To)
+E = 256 / (256 + 64)
+E = 256 / 320
+E = 0.80
+```
+
+Por tanto, el tamaño del problema `W = 256` mantiene una eficiencia de 80% cuando se usan 8 procesadores y el overhead es `To = P^2`.
+
+### Comparación de escalabilidad
+
+```text
+To = P        -> W = O(P)        -> mejor escalabilidad
+To = P log P  -> W = O(P log P)  -> buena escalabilidad
+To = P^2      -> W = O(P^2)      -> escalabilidad moderada
+To = P^3      -> W = O(P^3)      -> baja escalabilidad
+To = 2^P      -> W = O(2^P)      -> mala escalabilidad
+```
+
+La isoeﬁciencia permite comparar algoritmos paralelos no solo por su speedup, sino por cuánto debe crecer el problema para que siga siendo eficiente usar más procesadores.
+
 
 
 # Multiprocessing
