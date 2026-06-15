@@ -1088,9 +1088,7 @@ En este caso, el programa no intenta ejecutar `close`, porque `open` falló.
 
 ---
 
-## 11. Crear un archivo vacío tipo `touch`
-
-El comando `touch` puede crear un archivo vacío si este no existe.
+## 9. Crear un archivo vacío tipo `touch`
 
 Aquí haremos una versión simple.
 
@@ -1161,11 +1159,6 @@ Compilación:
 ```bash
 nasm -f elf64 mi_touch.asm -o mi_touch.o
 ld mi_touch.o -o mi_touch
-```
-
-Prueba:
-
-```bash
 ./mi_touch nuevo.txt
 ls -l nuevo.txt
 ```
@@ -1193,49 +1186,7 @@ exit(0)                                   = ?
 
 ---
 
-## 12. Syscall `write`
-
-La syscall `write` escribe datos en un file descriptor.
-
-Documentación:
-
-- [`write(2)`](https://man7.org/linux/man-pages/man2/write.2.html)
-
-Número de syscall en x86-64 Linux:
-
-| Syscall | Número |
-|---|---:|
-| `write` | `1` |
-
-Firma en C:
-
-```c
-ssize_t write(int fd, const void *buf, size_t count);
-```
-
-Argumentos en x86-64 Linux:
-
-| Argumento | Registro | Significado |
-|---|---|---|
-| `fd` | `rdi` | file descriptor |
-| `buf` | `rsi` | dirección del buffer |
-| `count` | `rdx` | cantidad de bytes |
-
-Aunque `write` suele usarse para imprimir en pantalla con `fd = 1`, también puede escribir en archivos abiertos con `open`.
-
-Ejemplo de `write` hacia un archivo cuyo file descriptor está guardado en `rbx`:
-
-```asm
-mov rax, 1          ; syscall: write
-mov rdi, rbx        ; fd
-mov rsi, mensaje    ; buffer
-mov rdx, len        ; cantidad de bytes
-syscall
-```
-
----
-
-## 13. Crear un archivo fijo y escribir "Hola mundo"
+## 10. Crear un archivo fijo y escribir "Hola mundo"
 
 Este programa crea un archivo llamado `salida.txt` y escribe dentro de él el mensaje `Hola mundo`.
 
@@ -1340,7 +1291,7 @@ exit(0)                                             = ?
 
 ---
 
-## 14. Crear archivo usando `argv[1]` y escribir "Hola mundo"
+## 11. Crear archivo usando `argv[1]` y escribir "Hola mundo"
 
 Ahora el nombre del archivo se pasa por consola.
 
@@ -1457,7 +1408,7 @@ exit(0)                                             = ?
 
 ---
 
-## 17. Syscall `chmod`
+## 12. Syscall `chmod`
 
 La syscall `chmod` cambia los permisos de un archivo.
 
@@ -1507,7 +1458,7 @@ syscall
 
 ---
 
-## 18. Programa tipo `chmod` con nombre fijo
+## 13. Programa tipo `chmod` con nombre fijo
 
 Este programa cambia los permisos de `archivo.txt` a `0777`.
 
@@ -1597,7 +1548,7 @@ exit(0)                    = ?
 
 ---
 
-## 19. Programa tipo `chmod` usando `argv[1]`
+## 14. Programa tipo `chmod` usando `argv[1]`
 
 Ahora haremos una versión más parecida a un comando real.
 
@@ -1685,203 +1636,3 @@ exit(0)                   = ?
 ```
 
 ---
-
-## 20. Programa tipo `chmod 755` usando `argv[1]`
-
-También podemos hacer una versión que aplique permisos `0755`.
-
-Uso esperado:
-
-```bash
-./mi_chmod755 archivo.txt
-```
-
-Código:
-
-```asm
-%define MODE_0755 755o
-
-section .text
-global _start
-
-_start:
-    ; verificar argc >= 2
-
-    mov rax, [rsp]          ; argc
-    cmp rax, 2
-    jl salir_error
-
-    ; chmod(argv[1], 0755)
-
-    mov rax, 90             ; syscall: chmod
-    mov rdi, [rsp + 16]     ; argv[1]
-    mov rsi, MODE_0755      ; rwxr-xr-x
-    syscall
-
-    ; verificar error
-    cmp rax, 0
-    jl salir_error
-
-    ; exit(0)
-    mov rax, 60
-    mov rdi, 0
-    syscall
-
-salir_error:
-    ; exit(1)
-    mov rax, 60
-    mov rdi, 1
-    syscall
-```
-
-Compilación:
-
-```bash
-nasm -f elf64 mi_chmod755.asm -o mi_chmod755.o
-ld mi_chmod755.o -o mi_chmod755
-```
-
-Prueba:
-
-```bash
-touch programa.sh
-ls -l programa.sh
-
-./mi_chmod755 programa.sh
-ls -l programa.sh
-```
-
-Salida esperada después del cambio:
-
-```text
--rwxr-xr-x
-```
-
-Verificación con `strace`:
-
-```bash
-strace -e trace=chmod,exit ./mi_chmod755 programa.sh
-```
-
-Salida esperada aproximada:
-
-```text
-chmod("programa.sh", 0755) = 0
-exit(0)                    = ?
-+++ exited with 0 +++
-```
-
----
-
-## 21. Programa integrador: crear archivo y hacerlo ejecutable
-
-Este programa recibe un nombre de archivo, lo crea vacío y luego cambia sus permisos a `0755`.
-
-Uso esperado:
-
-```bash
-./crear_ejecutable script.sh
-```
-
-Código:
-
-```asm
-%define O_WRONLY 1
-%define O_CREAT  100o
-%define MODE_0644 644o
-%define MODE_0755 755o
-
-section .text
-global _start
-
-_start:
-    ; verificar argc >= 2
-
-    mov rax, [rsp]          ; argc
-    cmp rax, 2
-    jl salir_error
-
-    ; guardar argv[1] en r12 para reutilizarlo
-    mov r12, [rsp + 16]
-
-    ; open(argv[1], O_WRONLY | O_CREAT, 0644)
-
-    mov rax, 2              ; syscall: open
-    mov rdi, r12            ; pathname
-    mov rsi, O_WRONLY | O_CREAT
-    mov rdx, MODE_0644
-    syscall
-
-    ; verificar error
-    cmp rax, 0
-    jl salir_error
-
-    ; guardar fd
-    mov rbx, rax
-
-    ; close(fd)
-
-    mov rax, 3              ; syscall: close
-    mov rdi, rbx
-    syscall
-
-    ; chmod(argv[1], 0755)
-
-    mov rax, 90             ; syscall: chmod
-    mov rdi, r12            ; pathname
-    mov rsi, MODE_0755
-    syscall
-
-    ; verificar error
-    cmp rax, 0
-    jl salir_error
-
-    ; exit(0)
-
-    mov rax, 60
-    mov rdi, 0
-    syscall
-
-salir_error:
-    ; exit(1)
-
-    mov rax, 60
-    mov rdi, 1
-    syscall
-```
-
-Compilación:
-
-```bash
-nasm -f elf64 crear_ejecutable.asm -o crear_ejecutable.o
-ld crear_ejecutable.o -o crear_ejecutable
-```
-
-Prueba:
-
-```bash
-./crear_ejecutable script.sh
-ls -l script.sh
-```
-
-Salida esperada aproximada:
-
-```text
--rwxr-xr-x
-```
-
-Verificación con `strace`:
-
-```bash
-strace -e trace=open,close,chmod,exit ./crear_ejecutable script.sh
-```
-
-Salida esperada aproximada:
-
-```text
-open("script.sh", O_WRONLY|O_CREAT, 0644) = 3
-close(3)                                  = 0
-chmod("script.sh", 0755)                  = 0
-exit(0)                                   = ?
-+++ exited with 0 +++
-```
