@@ -89,13 +89,7 @@ Si la syscall falla, normalmente `rax` contiene un valor negativo.
 
 Un **file descriptor** es un número entero que identifica un recurso abierto por un proceso.
 
-Ese recurso puede ser:
-
-- un archivo;
-- la terminal;
-- una tubería;
-- un socket;
-- otro dispositivo.
+Ese recurso puede ser un archivo,la terminal, un dispositivo, etc.
 
 Todo proceso en Linux inicia normalmente con tres file descriptors abiertos:
 
