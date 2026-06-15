@@ -452,27 +452,41 @@ Estos programas no implementan todos los detalles de los comandos reales, pero p
 
 ---
 
-## 7. Syscall `open`
+## 7. Syscalls `open` y `close`
 
-La syscall `open` abre un archivo. También puede crear un archivo si se usan las banderas adecuadas.
+En Linux, las syscalls `open` y `close` suelen usarse juntas.
+
+- `open` abre o crea un archivo.
+- `close` cierra el file descriptor que fue devuelto por `open`.
+
+Por eso no conviene estudiar `open` de manera aislada: si un programa abre un archivo, también debe cerrarlo cuando ya no lo necesita.
 
 Documentación:
 
 - [`open(2)`](https://man7.org/linux/man-pages/man2/open.2.html)
+- [`close(2)`](https://man7.org/linux/man-pages/man2/close.2.html)
 
-Número de syscall en x86-64 Linux:
+---
+
+### Números de syscall
 
 | Syscall | Número |
 |---|---:|
 | `open` | `2` |
+| `close` | `3` |
 
-Firma en C:
+---
+
+### Firma en C
 
 ```c
 int open(const char *pathname, int flags, mode_t mode);
+int close(int fd);
 ```
 
-Argumentos en x86-64 Linux:
+---
+
+### Argumentos de `open` en x86-64 Linux
 
 | Argumento | Registro | Significado |
 |---|---|---|
@@ -485,7 +499,54 @@ El valor de retorno queda en `rax`.
 - Si `open` funciona correctamente, `rax` contiene un file descriptor.
 - Si `open` falla, `rax` contiene un valor negativo.
 
-Flags comunes:
+---
+
+### Argumentos de `close` en x86-64 Linux
+
+| Argumento | Registro | Significado |
+|---|---|---|
+| `fd` | `rdi` | file descriptor a cerrar |
+
+`close` devuelve su resultado en `rax`.
+
+- Si `close` funciona correctamente, devuelve `0`.
+- Si `close` falla, devuelve un valor negativo.
+
+---
+
+### Relación entre `open` y `close`
+
+Cuando se abre un archivo con `open`, el kernel devuelve un file descriptor en `rax`.
+
+Ese file descriptor debe guardarse si se quiere usar después con `write`, `read` o `close`.
+
+Ejemplo:
+
+```asm
+mov rax, 2          ; syscall: open
+mov rdi, filename   ; pathname
+mov rsi, O_RDONLY   ; flags
+mov rdx, 0          ; mode
+syscall
+
+mov rbx, rax        ; guardar fd devuelto por open
+
+mov rax, 3          ; syscall: close
+mov rdi, rbx        ; cerrar el fd devuelto por open
+syscall
+```
+
+La idea central es:
+
+```text
+open(...) devuelve un fd en rax.
+Ese fd se guarda.
+Ese mismo fd se usa con close(fd).
+```
+
+---
+
+### Flags comunes de `open`
 
 | Flag | Valor octal | Significado |
 |---|---:|---|
@@ -498,6 +559,20 @@ Flags comunes:
 
 Los flags se pueden combinar con OR.
 
+Por ejemplo:
+
+```asm
+O_WRONLY | O_CREAT | O_TRUNC
+```
+
+significa:
+
+```text
+Abrir para escritura.
+Crear si no existe.
+Borrar el contenido previo si ya existe.
+```
+
 En NASM podemos definir constantes:
 
 ```asm
@@ -505,44 +580,154 @@ En NASM podemos definir constantes:
 %define O_WRONLY 1
 %define O_CREAT  100o
 %define O_TRUNC  1000o
+%define O_APPEND 2000o
 ```
 
-Ejemplo de preparación para abrir en solo lectura:
+Los valores numéricos de estos flags pueden consultarse en los headers del sistema, por ejemplo:
 
-```asm
-mov rax, 2              ; syscall: open
-mov rdi, filename       ; pathname
-mov rsi, O_RDONLY       ; flags
-mov rdx, 0              ; mode no se usa si no se crea
-syscall
+```bash
+grep -R "# *define O_APPEND" /usr/include 2>/dev/null | head
 ```
 
-Ejemplo de preparación para crear o truncar un archivo:
+---
+
+### Sobre `mode`
+
+El argumento `mode` indica los permisos con los que se crea el archivo cuando se usa `O_CREAT`.
+
+Por ejemplo:
 
 ```asm
-mov rax, 2
-mov rdi, filename
-mov rsi, O_WRONLY | O_CREAT | O_TRUNC
 mov rdx, 644o
-syscall
 ```
-## Ejemplo más completo: usar `open` con varios flags
 
-La syscall `open` no solo sirve para abrir archivos existentes. También puede crear un archivo, abrirlo en modo escritura y borrar su contenido previo si ya existía.
+indica permisos:
 
-Para eso se combinan varios flags:
+```text
+rw-r--r--
+```
+
+El valor `644o` se interpreta en octal:
+
+| Dígito | Usuario afectado | Permiso |
+|---:|---|---|
+| `6` | dueño | lectura + escritura |
+| `4` | grupo | lectura |
+| `4` | otros | lectura |
+
+Si no se usa `O_CREAT`, el argumento `mode` no tiene efecto práctico.
+
+---
+
+## Ejemplo 1: abrir y cerrar un archivo existente
+
+Primero creamos el archivo necesario:
+
+```bash
+echo "Archivo de prueba" > archivo.txt
+cat archivo.txt
+```
+
+Salida esperada:
+
+```text
+Archivo de prueba
+```
+
+Ahora el programa abrirá `archivo.txt` en modo solo lectura y luego lo cerrará.
+
+Código:
+
+```asm
+%define O_RDONLY 0
+
+section .data
+filename db "archivo.txt", 0
+
+section .text
+global _start
+
+_start:
+    mov rax, 2
+    mov rdi, filename
+    mov rsi, O_RDONLY
+    mov rdx, 0
+    syscall
+
+    cmp rax, 0
+    jl salir_error
+
+    mov rbx, rax
+
+    mov rax, 3
+    mov rdi, rbx
+    syscall
+
+    mov rax, 60
+    mov rdi, 0
+    syscall
+
+salir_error:
+    mov rax, 60
+    mov rdi, 1
+    syscall
+```
+
+Compilación:
+
+```bash
+nasm -f elf64 open_close.asm -o open_close.o
+ld open_close.o -o open_close
+```
+
+Ejecución:
+
+```bash
+./open_close
+echo $?
+```
+
+Salida esperada:
+
+```text
+0
+```
+
+Verificación con `strace`:
+
+```bash
+strace -e trace=open,close,exit ./open_close
+```
+
+Salida esperada aproximada:
+
+```text
+open("archivo.txt", O_RDONLY) = 3
+close(3)                      = 0
+exit(0)                       = ?
++++ exited with 0 +++
+```
+
+La relación importante es:
+
+```text
+open("archivo.txt", O_RDONLY) = 3
+close(3)                      = 0
+```
+
+Esto significa que `open` devolvió el file descriptor `3`, y luego `close` cerró ese mismo file descriptor.
+
+---
+
+## Ejemplo 2: crear o truncar un archivo con `O_WRONLY | O_CREAT | O_TRUNC`
+
+La syscall `open` también puede crear un archivo, abrirlo en modo escritura y borrar su contenido previo si ya existía.
+
+Para eso se combinan estos flags:
 
 ```asm
 O_WRONLY | O_CREAT | O_TRUNC
 ```
-
-Donde:
-
-| Flag | Significado |
-|---|---|
-| `O_WRONLY` | abrir el archivo solo para escritura |
-| `O_CREAT` | crear el archivo si no existe |
-| `O_TRUNC` | borrar el contenido previo si el archivo ya existe |
 
 Primero preparamos un archivo con contenido previo:
 
@@ -577,7 +762,6 @@ Código:
 %define O_WRONLY 1
 %define O_CREAT  100o
 %define O_TRUNC  1000o
-%define MODE_0644 644o
 
 section .data
 filename db "salida.txt", 0
@@ -588,45 +772,32 @@ section .text
 global _start
 
 _start:
-    ; open("salida.txt", O_WRONLY | O_CREAT | O_TRUNC, 0644)
-
-    mov rax, 2                              ; syscall: open
-    mov rdi, filename                       ; pathname
-    mov rsi, O_WRONLY | O_CREAT | O_TRUNC   ; flags combinados
-    mov rdx, MODE_0644                      ; permisos si se crea
+    mov rax, 2
+    mov rdi, filename
+    mov rsi, O_WRONLY | O_CREAT | O_TRUNC
+    mov rdx, 644o
     syscall
-
-    ; Si open funciona, rax contiene el file descriptor.
-    ; Si falla, rax contiene un valor negativo.
 
     cmp rax, 0
     jl salir_error
 
-    mov rbx, rax                            ; guardar fd
+    mov rbx, rax
 
-    ; write(fd, mensaje, len)
-
-    mov rax, 1                              ; syscall: write
-    mov rdi, rbx                            ; fd devuelto por open
-    mov rsi, mensaje                        ; buffer
-    mov rdx, len                            ; cantidad de bytes
+    mov rax, 1
+    mov rdi, rbx
+    mov rsi, mensaje
+    mov rdx, len
     syscall
 
-    ; close(fd)
-
-    mov rax, 3                              ; syscall: close
-    mov rdi, rbx                            ; fd
+    mov rax, 3
+    mov rdi, rbx
     syscall
 
-    ; exit(0)
-
-    mov rax, 60                             ; syscall: exit
+    mov rax, 60
     mov rdi, 0
     syscall
 
 salir_error:
-    ; exit(1)
-
     mov rax, 60
     mov rdi, 1
     syscall
@@ -664,11 +835,7 @@ desaparece porque se usó el flag:
 O_TRUNC
 ```
 
----
-
-## Verificación con `strace`
-
-Para observar qué recibió realmente la syscall `open`, usamos:
+Verificación con `strace`:
 
 ```bash
 strace -e trace=open,write,close,exit ./open_flags
@@ -678,45 +845,20 @@ Salida esperada aproximada:
 
 ```text
 open("salida.txt", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3
-write(3, "Nuevo contenido desde ASM\n", 26)         = 26
-close(3)                                          = 0
-exit(0)                                           = ?
+write(3, "Nuevo contenido desde ASM\n", 26) = 26
+close(3)                                = 0
+exit(0)                                 = ?
 +++ exited with 0 +++
 ```
 
-La línea importante es:
+Interpretación:
 
-```text
-open("salida.txt", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3
-```
-
-Esto muestra que el programa llamó a `open` usando tres flags combinados.
-
-El valor:
-
-```text
-= 3
-```
-
-indica que el kernel devolvió el file descriptor `3`.
-
-Ese valor se guardó en `rbx`:
-
-```asm
-mov rbx, rax
-```
-
-y luego se usó para escribir:
-
-```asm
-mov rdi, rbx
-```
-
-y para cerrar:
-
-```asm
-mov rdi, rbx
-```
+| Línea | Significado |
+|---|---|
+| `open(...) = 3` | el archivo se abrió y el kernel devolvió el file descriptor `3` |
+| `write(3, ..., 26) = 26` | se escribieron `26` bytes en el archivo asociado al fd `3` |
+| `close(3) = 0` | se cerró correctamente el fd `3` |
+| `exit(0)` | el programa terminó correctamente |
 
 La idea central es:
 
@@ -728,7 +870,7 @@ Ese mismo fd se usa luego con write y close.
 
 ---
 
-## Variante: usar `O_APPEND`
+## Ejemplo 3: agregar contenido con `O_WRONLY | O_CREAT | O_APPEND`
 
 Si queremos escribir al final del archivo sin borrar su contenido anterior, podemos usar:
 
@@ -737,14 +879,6 @@ O_WRONLY | O_CREAT | O_APPEND
 ```
 
 En ese caso, el contenido nuevo se agrega al final del archivo.
-
-Flags:
-
-```asm
-%define O_WRONLY 1
-%define O_CREAT  100o
-%define O_APPEND 2000o
-```
 
 Primero preparamos el archivo necesario:
 
@@ -765,7 +899,6 @@ Código:
 %define O_WRONLY 1
 %define O_CREAT  100o
 %define O_APPEND 2000o
-%define MODE_0644 644o
 
 section .data
 filename db "log.txt", 0
@@ -776,20 +909,16 @@ section .text
 global _start
 
 _start:
-    ; open("log.txt", O_WRONLY | O_CREAT | O_APPEND, 0644)
-
-    mov rax, 2                               ; syscall: open
-    mov rdi, filename                        ; pathname
-    mov rsi, O_WRONLY | O_CREAT | O_APPEND   ; flags combinados
-    mov rdx, MODE_0644                       ; permisos si se crea
+    mov rax, 2
+    mov rdi, filename
+    mov rsi, O_WRONLY | O_CREAT | O_APPEND
+    mov rdx, 644o
     syscall
 
     cmp rax, 0
     jl salir_error
 
-    mov rbx, rax                             ; guardar fd
-
-    ; write(fd, mensaje, len)
+    mov rbx, rax
 
     mov rax, 1
     mov rdi, rbx
@@ -797,13 +926,9 @@ _start:
     mov rdx, len
     syscall
 
-    ; close(fd)
-
     mov rax, 3
     mov rdi, rbx
     syscall
-
-    ; exit(0)
 
     mov rax, 60
     mov rdi, 0
@@ -820,6 +945,11 @@ Compilación:
 ```bash
 nasm -f elf64 open_append.asm -o open_append.o
 ld open_append.o -o open_append
+```
+
+Ejecución:
+
+```bash
 ./open_append
 cat log.txt
 ```
@@ -841,70 +971,11 @@ Salida esperada aproximada:
 
 ```text
 open("log.txt", O_WRONLY|O_CREAT|O_APPEND, 0644) = 3
-write(3, "Línea agregada desde ASM\n", 25)        = 25
-close(3)                                         = 0
-exit(0)                                          = ?
+write(3, "Línea agregada desde ASM\n", 25) = 25
+close(3)                                = 0
+exit(0)                                 = ?
 +++ exited with 0 +++
 ```
-
-Comparación importante:
-
-| Flags | Efecto |
-|---|---|
-| `O_WRONLY | O_CREAT | O_TRUNC` | crea si no existe y borra contenido previo |
-| `O_WRONLY | O_CREAT | O_APPEND` | crea si no existe y agrega al final |
-
-Por eso, aunque ambos usan `open`, producen comportamientos distintos.
-
----
-
-## 8. Syscall `close`
-
-La syscall `close` cierra un file descriptor.
-
-Documentación:
-
-- [`close(2)`](https://man7.org/linux/man-pages/man2/close.2.html)
-
-Número de syscall en x86-64 Linux:
-
-| Syscall | Número |
-|---|---:|
-| `close` | `3` |
-
-Firma en C:
-
-```c
-int close(int fd);
-```
-
-Argumentos en x86-64 Linux:
-
-| Argumento | Registro | Significado |
-|---|---|---|
-| `fd` | `rdi` | file descriptor a cerrar |
-
-Ejemplo:
-
-```asm
-mov rax, 3      ; syscall: close
-mov rdi, rbx    ; fd
-syscall
-```
-
-Si un programa abre un archivo, debe cerrarlo cuando ya no lo necesita.
-
-Ejemplo típico después de usar `open`:
-
-```asm
-mov rbx, rax    ; guardar el fd devuelto por open
-
-mov rax, 3      ; close
-mov rdi, rbx    ; fd
-syscall
-```
-
----
 
 ## 9. Abrir y cerrar un archivo con nombre fijo
 
