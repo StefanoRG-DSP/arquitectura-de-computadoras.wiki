@@ -121,7 +121,7 @@ mov rdi, 1
 
 se está indicando que se quiere escribir en el file descriptor `1`, es decir, en la salida estándar.
 
-Ejemplo mínimo de escritura en `stdout`:
+Ejemplo de escritura en `stdout`:
 
 ```asm
 section .data
@@ -150,8 +150,7 @@ nasm -f elf64 stdout.asm -o stdout.o
 ld stdout.o -o stdout
 ./stdout
 ```
-
-Cuando se abre un archivo con `open`, el kernel devuelve un nuevo file descriptor en `rax`.
+Cuando se abre un archivo con `open`, el kernel devuelve un nuevo **file descriptor** en `rax`.
 
 Por ejemplo, si `open` funciona correctamente, `rax` podría contener:
 
@@ -159,9 +158,113 @@ Por ejemplo, si `open` funciona correctamente, `rax` podría contener:
 3
 ```
 
-porque `0`, `1` y `2` ya están ocupados por `stdin`, `stdout` y `stderr`.
+Esto ocurre porque los file descriptors `0`, `1` y `2` ya suelen estar ocupados:
 
----
+| File descriptor | Uso |
+|---:|---|
+| `0` | `stdin` |
+| `1` | `stdout` |
+| `2` | `stderr` |
+
+Entonces, el primer archivo abierto por el programa normalmente recibe el file descriptor `3`.
+
+Ejemplo:
+
+```asm
+%define O_RDONLY 0
+
+section .data
+filename db "archivo.txt", 0
+
+section .text
+global _start
+
+_start:
+    ; open("archivo.txt", O_RDONLY, 0)
+
+    mov rax, 2              ; syscall: open
+    mov rdi, filename       ; nombre del archivo
+    mov rsi, O_RDONLY       ; abrir solo lectura
+    mov rdx, 0              ; mode no se usa en solo lectura
+    syscall
+
+    ; Si open funciona, rax contiene el file descriptor.
+    ; Por ejemplo, rax podría ser 3.
+
+    mov rbx, rax            ; guardar fd en rbx
+
+    ; close(fd)
+
+    mov rax, 3              ; syscall: close
+    mov rdi, rbx            ; fd devuelto por open
+    syscall
+
+    ; exit(0)
+
+    mov rax, 60             ; syscall: exit
+    mov rdi, 0
+    syscall
+```
+
+Compilación:
+
+```bash
+nasm -f elf64 ejemplo_fd.asm -o ejemplo_fd.o
+ld ejemplo_fd.o -o ejemplo_fd
+```
+
+Antes de ejecutar, creamos el archivo:
+
+```bash
+touch archivo.txt
+```
+
+Ejecución:
+
+```bash
+./ejemplo_fd
+```
+
+Para observar el file descriptor devuelto por `open`, usamos `strace`:
+
+```bash
+strace -e trace=open,close,exit ./ejemplo_fd
+```
+
+Salida esperada aproximada:
+
+```text
+open("archivo.txt", O_RDONLY) = 3
+close(3)                      = 0
+exit(0)                       = ?
++++ exited with 0 +++
+```
+
+La línea importante es:
+
+```text
+open("archivo.txt", O_RDONLY) = 3
+```
+
+Esto significa que `open` abrió correctamente el archivo y devolvió el file descriptor `3`.
+
+Luego aparece:
+
+```text
+close(3) = 0
+```
+
+Esto confirma que el programa cerró el mismo file descriptor que recibió de `open`.
+
+La relación importante es:
+
+```text
+open(...) = 3
+close(3)
+```
+
+El file descriptor no se inventa: lo devuelve el kernel en `rax`.
+
 
 ## 4. Process stack y argumentos del programa
 
