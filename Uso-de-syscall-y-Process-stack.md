@@ -77,7 +77,7 @@ mov rdx, ARGUMENTO_3
 syscall
 ```
 
-Ejemplo concreto con `write`:
+Ejemplo con `write`:
 
 ```asm
 mov rax, 1          ; syscall: write
@@ -97,13 +97,7 @@ Si la syscall falla, normalmente `rax` contiene un valor negativo.
 
 Un **file descriptor** es un número entero que identifica un recurso abierto por un proceso.
 
-Ese recurso puede ser:
-
-- un archivo;
-- la terminal;
-- una tubería;
-- un socket;
-- otro dispositivo.
+Ese recurso puede ser un archivo, la terminal, otro dispositivo, etc.
 
 Todo proceso en Linux inicia normalmente con tres file descriptors abiertos:
 
@@ -150,6 +144,8 @@ nasm -f elf64 stdout.asm -o stdout.o
 ld stdout.o -o stdout
 ./stdout
 ```
+
+
 Cuando se abre un archivo con `open`, el kernel devuelve un nuevo **file descriptor** en `rax`.
 
 Por ejemplo, si `open` funciona correctamente, `rax` podría contener:
@@ -169,6 +165,11 @@ Esto ocurre porque los file descriptors `0`, `1` y `2` ya suelen estar ocupados:
 Entonces, el primer archivo abierto por el programa normalmente recibe el file descriptor `3`.
 
 Ejemplo:
+Creamos el archivo **archivo.txt**
+```bash
+touch archivo.txt
+```
+Touch solo crea un archivo en blanco, se pudo usar nano pero nos queremos ahorrar el guardar y cerrar.
 
 ```asm
 %define O_RDONLY 0
@@ -211,17 +212,6 @@ Compilación:
 ```bash
 nasm -f elf64 ejemplo_fd.asm -o ejemplo_fd.o
 ld ejemplo_fd.o -o ejemplo_fd
-```
-
-Antes de ejecutar, creamos el archivo:
-
-```bash
-touch archivo.txt
-```
-
-Ejecución:
-
-```bash
 ./ejemplo_fd
 ```
 
@@ -311,8 +301,7 @@ Es importante diferenciar dos ideas:
 ```text
 Los argumentos de una syscall se pasan por registros.
 
-Los argumentos escritos al ejecutar un programa se encuentran inicialmente
-en la pila del proceso.
+Los argumentos escritos al ejecutar un programa se encuentran inicialmente en la pila del proceso.
 ```
 
 Ejemplo de lectura desde la pila:
@@ -407,11 +396,6 @@ Compilación:
 ```bash
 nasm -f elf64 leer_arg.asm -o leer_arg.o
 ld leer_arg.o -o leer_arg
-```
-
-Prueba:
-
-```bash
 ./leer_arg hola
 ```
 
@@ -542,6 +526,335 @@ mov rsi, O_WRONLY | O_CREAT | O_TRUNC
 mov rdx, 644o
 syscall
 ```
+## Ejemplo más completo: usar `open` con varios flags
+
+La syscall `open` no solo sirve para abrir archivos existentes. También puede crear un archivo, abrirlo en modo escritura y borrar su contenido previo si ya existía.
+
+Para eso se combinan varios flags:
+
+```asm
+O_WRONLY | O_CREAT | O_TRUNC
+```
+
+Donde:
+
+| Flag | Significado |
+|---|---|
+| `O_WRONLY` | abrir el archivo solo para escritura |
+| `O_CREAT` | crear el archivo si no existe |
+| `O_TRUNC` | borrar el contenido previo si el archivo ya existe |
+
+Primero preparamos un archivo con contenido previo:
+
+```bash
+echo "Contenido anterior" > salida.txt
+cat salida.txt
+```
+
+Salida esperada:
+
+```text
+Contenido anterior
+```
+
+Luego ejecutaremos un programa en ASM que abre `salida.txt` con:
+
+```asm
+O_WRONLY | O_CREAT | O_TRUNC
+```
+
+Esto significa:
+
+```text
+Abrir para escritura.
+Crear si no existe.
+Borrar el contenido anterior si ya existe.
+```
+
+Código:
+
+```asm
+%define O_WRONLY 1
+%define O_CREAT  100o
+%define O_TRUNC  1000o
+%define MODE_0644 644o
+
+section .data
+filename db "salida.txt", 0
+mensaje db "Nuevo contenido desde ASM", 10
+len equ $ - mensaje
+
+section .text
+global _start
+
+_start:
+    ; open("salida.txt", O_WRONLY | O_CREAT | O_TRUNC, 0644)
+
+    mov rax, 2                              ; syscall: open
+    mov rdi, filename                       ; pathname
+    mov rsi, O_WRONLY | O_CREAT | O_TRUNC   ; flags combinados
+    mov rdx, MODE_0644                      ; permisos si se crea
+    syscall
+
+    ; Si open funciona, rax contiene el file descriptor.
+    ; Si falla, rax contiene un valor negativo.
+
+    cmp rax, 0
+    jl salir_error
+
+    mov rbx, rax                            ; guardar fd
+
+    ; write(fd, mensaje, len)
+
+    mov rax, 1                              ; syscall: write
+    mov rdi, rbx                            ; fd devuelto por open
+    mov rsi, mensaje                        ; buffer
+    mov rdx, len                            ; cantidad de bytes
+    syscall
+
+    ; close(fd)
+
+    mov rax, 3                              ; syscall: close
+    mov rdi, rbx                            ; fd
+    syscall
+
+    ; exit(0)
+
+    mov rax, 60                             ; syscall: exit
+    mov rdi, 0
+    syscall
+
+salir_error:
+    ; exit(1)
+
+    mov rax, 60
+    mov rdi, 1
+    syscall
+```
+
+Compilación:
+
+```bash
+nasm -f elf64 open_flags.asm -o open_flags.o
+ld open_flags.o -o open_flags
+```
+
+Ejecución:
+
+```bash
+./open_flags
+cat salida.txt
+```
+
+Salida esperada:
+
+```text
+Nuevo contenido desde ASM
+```
+
+La salida anterior:
+
+```text
+Contenido anterior
+```
+
+desaparece porque se usó el flag:
+
+```asm
+O_TRUNC
+```
+
+---
+
+## Verificación con `strace`
+
+Para observar qué recibió realmente la syscall `open`, usamos:
+
+```bash
+strace -e trace=open,write,close,exit ./open_flags
+```
+
+Salida esperada aproximada:
+
+```text
+open("salida.txt", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3
+write(3, "Nuevo contenido desde ASM\n", 26)         = 26
+close(3)                                          = 0
+exit(0)                                           = ?
++++ exited with 0 +++
+```
+
+La línea importante es:
+
+```text
+open("salida.txt", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3
+```
+
+Esto muestra que el programa llamó a `open` usando tres flags combinados.
+
+El valor:
+
+```text
+= 3
+```
+
+indica que el kernel devolvió el file descriptor `3`.
+
+Ese valor se guardó en `rbx`:
+
+```asm
+mov rbx, rax
+```
+
+y luego se usó para escribir:
+
+```asm
+mov rdi, rbx
+```
+
+y para cerrar:
+
+```asm
+mov rdi, rbx
+```
+
+La idea central es:
+
+```text
+open devuelve un file descriptor en rax.
+Ese fd debe guardarse.
+Ese mismo fd se usa luego con write y close.
+```
+
+---
+
+## Variante: usar `O_APPEND`
+
+Si queremos escribir al final del archivo sin borrar su contenido anterior, podemos usar:
+
+```asm
+O_WRONLY | O_CREAT | O_APPEND
+```
+
+En ese caso, el contenido nuevo se agrega al final del archivo.
+
+Flags:
+
+```asm
+%define O_WRONLY 1
+%define O_CREAT  100o
+%define O_APPEND 2000o
+```
+
+Primero preparamos el archivo necesario:
+
+```bash
+echo "Primera línea" > log.txt
+cat log.txt
+```
+
+Salida esperada:
+
+```text
+Primera línea
+```
+
+Código:
+
+```asm
+%define O_WRONLY 1
+%define O_CREAT  100o
+%define O_APPEND 2000o
+%define MODE_0644 644o
+
+section .data
+filename db "log.txt", 0
+mensaje db "Línea agregada desde ASM", 10
+len equ $ - mensaje
+
+section .text
+global _start
+
+_start:
+    ; open("log.txt", O_WRONLY | O_CREAT | O_APPEND, 0644)
+
+    mov rax, 2                               ; syscall: open
+    mov rdi, filename                        ; pathname
+    mov rsi, O_WRONLY | O_CREAT | O_APPEND   ; flags combinados
+    mov rdx, MODE_0644                       ; permisos si se crea
+    syscall
+
+    cmp rax, 0
+    jl salir_error
+
+    mov rbx, rax                             ; guardar fd
+
+    ; write(fd, mensaje, len)
+
+    mov rax, 1
+    mov rdi, rbx
+    mov rsi, mensaje
+    mov rdx, len
+    syscall
+
+    ; close(fd)
+
+    mov rax, 3
+    mov rdi, rbx
+    syscall
+
+    ; exit(0)
+
+    mov rax, 60
+    mov rdi, 0
+    syscall
+
+salir_error:
+    mov rax, 60
+    mov rdi, 1
+    syscall
+```
+
+Compilación:
+
+```bash
+nasm -f elf64 open_append.asm -o open_append.o
+ld open_append.o -o open_append
+./open_append
+cat log.txt
+```
+
+Salida esperada:
+
+```text
+Primera línea
+Línea agregada desde ASM
+```
+
+Verificación con `strace`:
+
+```bash
+strace -e trace=open,write,close,exit ./open_append
+```
+
+Salida esperada aproximada:
+
+```text
+open("log.txt", O_WRONLY|O_CREAT|O_APPEND, 0644) = 3
+write(3, "Línea agregada desde ASM\n", 25)        = 25
+close(3)                                         = 0
+exit(0)                                          = ?
++++ exited with 0 +++
+```
+
+Comparación importante:
+
+| Flags | Efecto |
+|---|---|
+| `O_WRONLY | O_CREAT | O_TRUNC` | crea si no existe y borra contenido previo |
+| `O_WRONLY | O_CREAT | O_APPEND` | crea si no existe y agrega al final |
+
+Por eso, aunque ambos usan `open`, producen comportamientos distintos.
 
 ---
 
