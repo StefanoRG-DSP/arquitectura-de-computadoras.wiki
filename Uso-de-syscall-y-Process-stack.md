@@ -1,23 +1,23 @@
-## 1. Referencias útiles para syscalls
+## 1. Referencias útiles
 
-Para programar syscalls directamente en ASM x86-64 Linux, conviene usar dos tipos de referencias:
+Para trabajar con syscalls en ASM x86-64 Linux conviene usar dos tipos de referencias:
 
-1. Una tabla rápida para consultar números de syscall y registros.
-2. Las páginas del manual de Linux para revisar el comportamiento formal de cada syscall.
+1. Una tabla rápida para consultar números de syscall y argumentos.
+2. Las páginas del manual para recordar qué hace cada syscall.
 
 ### Tabla rápida de syscalls
 
 - [Searchable Linux Syscall Table for x86_64](https://filippo.io/linux-syscall-table/)
 
-Esta tabla permite buscar syscalls por nombre y muestra:
+Esta tabla permite buscar una syscall por nombre y ver:
 
-- el número de syscall que debe colocarse en `rax`;
+- el número que va en `rax`;
 - el nombre de la syscall;
-- los registros usados para sus argumentos;
+- los argumentos;
 - enlaces al manual;
 - enlaces a la implementación en el kernel.
 
-Ejemplo de consulta:
+Ejemplo:
 
 ```text
 write   -> rax = 1
@@ -27,34 +27,33 @@ exit    -> rax = 60
 chmod   -> rax = 90
 ```
 
-### Documentación formal
-
-Para consultar detalles de cada syscall o herramienta, se recomienda revisar las páginas del manual de Linux:
-
-- [`syscall(2)`](https://man7.org/linux/man-pages/man2/syscall.2.html)
-- [`intro(2)`](https://man7.org/linux/man-pages/man2/intro.2.html)
-- [`open(2)`](https://man7.org/linux/man-pages/man2/open.2.html)
-- [`close(2)`](https://man7.org/linux/man-pages/man2/close.2.html)
-- [`write(2)`](https://man7.org/linux/man-pages/man2/write.2.html)
-- [`chmod(2)`](https://man7.org/linux/man-pages/man2/chmod.2.html)
-- [`strace(1)`](https://man7.org/linux/man-pages/man1/strace.1.html)
-
-También pueden consultarse desde Linux con:
+### Manuales útiles
 
 ```bash
 man 2 syscall
 man 2 open
 man 2 close
 man 2 write
+man 2 read
 man 2 chmod
 man 1 strace
 ```
 
+Enlaces:
+
+- [`syscall(2)`](https://man7.org/linux/man-pages/man2/syscall.2.html)
+- [`open(2)`](https://man7.org/linux/man-pages/man2/open.2.html)
+- [`close(2)`](https://man7.org/linux/man-pages/man2/close.2.html)
+- [`write(2)`](https://man7.org/linux/man-pages/man2/write.2.html)
+- [`read(2)`](https://man7.org/linux/man-pages/man2/read.2.html)
+- [`chmod(2)`](https://man7.org/linux/man-pages/man2/chmod.2.html)
+- [`strace(1)`](https://man7.org/linux/man-pages/man1/strace.1.html)
+
 ---
 
-## 2. Convención de registros para syscalls en x86-64 Linux
+## 2. Convención de registros para syscalls
 
-En Linux x86-64, antes de ejecutar `syscall`, se colocan los valores en los siguientes registros:
+En Linux x86-64, antes de ejecutar `syscall`, los registros se usan así:
 
 | Elemento | Registro |
 |---|---|
@@ -77,19 +76,34 @@ mov rdx, ARGUMENTO_3
 syscall
 ```
 
-Ejemplo con `write`:
+Para saber qué colocar en cada registro, se combinan dos datos:
+
+1. la firma de la syscall en `man`;
+2. la convención de registros de Linux x86-64.
+
+Por ejemplo, `write` tiene esta firma:
+
+```c
+ssize_t write(int fd, const void *buf, size_t count);
+```
+
+Entonces:
+
+| Argumento en C | Registro |
+|---|---|
+| `fd` | `rdi` |
+| `buf` | `rsi` |
+| `count` | `rdx` |
+
+En ASM:
 
 ```asm
-mov rax, 1          ; syscall: write
+mov rax, 1          ; write
 mov rdi, 1          ; fd = stdout
-mov rsi, mensaje    ; dirección del mensaje
+mov rsi, mensaje    ; buffer
 mov rdx, len        ; cantidad de bytes
 syscall
 ```
-
-El resultado de una syscall queda en `rax`.
-
-Si la syscall falla, normalmente `rax` contiene un valor negativo.
 
 ---
 
@@ -97,9 +111,15 @@ Si la syscall falla, normalmente `rax` contiene un valor negativo.
 
 Un **file descriptor** es un número entero que identifica un recurso abierto por un proceso.
 
-Ese recurso puede ser un archivo, la terminal, otro dispositivo, etc.
+Ese recurso puede ser:
 
-Todo proceso en Linux inicia normalmente con tres file descriptors abiertos:
+- la terminal;
+- un archivo;
+- una tubería;
+- un socket;
+- otro dispositivo.
+
+Todo proceso inicia normalmente con tres file descriptors abiertos:
 
 | File descriptor | Nombre | Significado |
 |---:|---|---|
@@ -107,366 +127,74 @@ Todo proceso en Linux inicia normalmente con tres file descriptors abiertos:
 | `1` | `stdout` | salida estándar |
 | `2` | `stderr` | salida de errores |
 
-Por ejemplo, cuando se usa `write` con:
+Por ejemplo, en `write`:
 
 ```asm
 mov rdi, 1
 ```
 
-se está indicando que se quiere escribir en el file descriptor `1`, es decir, en la salida estándar.
+significa escribir en `stdout`.
 
-Ejemplo de escritura en `stdout`:
-
-```asm
-section .data
-mensaje db "Usando stdout", 10
-len equ $ - mensaje
-
-section .text
-global _start
-
-_start:
-    mov rax, 1          ; write
-    mov rdi, 1          ; fd = stdout
-    mov rsi, mensaje
-    mov rdx, len
-    syscall
-
-    mov rax, 60         ; exit
-    mov rdi, 0
-    syscall
-```
-
-Compilación:
-
-```bash
-nasm -f elf64 stdout.asm -o stdout.o
-ld stdout.o -o stdout
-./stdout
-```
-
-
-Cuando se abre un archivo con `open`, el kernel devuelve un nuevo **file descriptor** en `rax`.
-
-Por ejemplo, si `open` funciona correctamente, `rax` podría contener:
-
-```text
-3
-```
-
-Esto ocurre porque los file descriptors `0`, `1` y `2` ya suelen estar ocupados:
-
-| File descriptor | Uso |
-|---:|---|
-| `0` | `stdin` |
-| `1` | `stdout` |
-| `2` | `stderr` |
-
-Entonces, el primer archivo abierto por el programa normalmente recibe el file descriptor `3`.
-
-Ejemplo:
-Creamos el archivo **archivo.txt**
-```bash
-touch archivo.txt
-```
-Touch solo crea un archivo en blanco, se pudo usar nano pero nos queremos ahorrar el guardar y cerrar.
+En cambio:
 
 ```asm
-%define O_RDONLY 0
-
-section .data
-filename db "archivo.txt", 0
-
-section .text
-global _start
-
-_start:
-    ; open("archivo.txt", O_RDONLY, 0)
-
-    mov rax, 2              ; syscall: open
-    mov rdi, filename       ; nombre del archivo
-    mov rsi, O_RDONLY       ; abrir solo lectura
-    mov rdx, 0              ; mode no se usa en solo lectura
-    syscall
-
-    ; Si open funciona, rax contiene el file descriptor.
-    ; Por ejemplo, rax podría ser 3.
-
-    mov rbx, rax            ; guardar fd en rbx
-
-    ; close(fd)
-
-    mov rax, 3              ; syscall: close
-    mov rdi, rbx            ; fd devuelto por open
-    syscall
-
-    ; exit(0)
-
-    mov rax, 60             ; syscall: exit
-    mov rdi, 0
-    syscall
+mov rdi, 2
 ```
 
-Compilación:
+significa escribir en `stderr`.
 
-```bash
-nasm -f elf64 ejemplo_fd.asm -o ejemplo_fd.o
-ld ejemplo_fd.o -o ejemplo_fd
-./ejemplo_fd
+Y si `open` devuelve un file descriptor en `rax`, por ejemplo `3`, entonces:
+
+```asm
+mov rdi, 3
 ```
 
-Para observar el file descriptor devuelto por `open`, usamos `strace`:
+puede significar escribir, leer o cerrar el archivo asociado al file descriptor `3`, dependiendo de la syscall usada.
 
-```bash
-strace -e trace=open,close,exit ./ejemplo_fd
-```
-
-Salida esperada aproximada:
+La idea importante es:
 
 ```text
-open("archivo.txt", O_RDONLY) = 3
-close(3)                      = 0
-exit(0)                       = ?
-+++ exited with 0 +++
+write no escribe necesariamente en pantalla.
+write escribe en el file descriptor que se coloque en rdi.
 ```
 
-La línea importante es:
+---
+
+## 4. `open` devuelve un file descriptor
+
+Cuando se abre un archivo con `open`, el kernel devuelve un nuevo file descriptor en `rax`.
+
+Normalmente, el primer archivo abierto por el programa recibe el file descriptor `3`, porque `0`, `1` y `2` ya están ocupados:
+
+```text
+0 = stdin
+1 = stdout
+2 = stderr
+```
+
+Por eso puede aparecer algo como:
 
 ```text
 open("archivo.txt", O_RDONLY) = 3
 ```
 
-Esto significa que `open` abrió correctamente el archivo y devolvió el file descriptor `3`.
+El `3` no se inventa en el programa: lo devuelve el kernel.
 
-Luego aparece:
-
-```text
-close(3) = 0
-```
-
-Esto confirma que el programa cerró el mismo file descriptor que recibió de `open`.
-
-La relación importante es:
-
-```text
-open(...) = 3
-close(3)
-```
-
-El file descriptor no se inventa: lo devuelve el kernel en `rax`.
-
-
-## 4. Process stack y argumentos del programa
-
-Cuando un programa empieza, el sistema operativo prepara una pila inicial para ese proceso. Esta pila se conoce como **process stack** o **pila del proceso**.
-
-En Linux x86-64, al iniciar en `_start`, el registro `rsp` apunta al inicio de esa pila.
-
-En esa pila se encuentran los argumentos del programa:
-
-```text
-[rsp]      = argc
-[rsp + 8]  = argv[0]
-[rsp + 16] = argv[1]
-[rsp + 24] = argv[2]
-[rsp + 32] = argv[3]
-...
-```
-
-Donde:
-
-- `argc` indica cuántos argumentos recibió el programa;
-- `argv[0]` contiene el nombre del programa;
-- `argv[1]` contiene el primer argumento real;
-- `argv[2]` contiene el segundo argumento real;
-- y así sucesivamente.
-
-Por ejemplo, si ejecutamos:
-
-```bash
-./programa archivo.txt 777
-```
-
-entonces conceptualmente tenemos:
-
-```text
-argc    = 3
-argv[0] = "./programa"
-argv[1] = "archivo.txt"
-argv[2] = "777"
-```
-
-Es importante diferenciar dos ideas:
-
-```text
-Los argumentos de una syscall se pasan por registros.
-
-Los argumentos escritos al ejecutar un programa se encuentran inicialmente en la pila del proceso.
-```
-
-Ejemplo de lectura desde la pila:
-
-```asm
-mov rax, [rsp]       ; rax = argc
-mov rdi, [rsp + 16]  ; rdi = argv[1]
-mov rsi, [rsp + 24]  ; rsi = argv[2]
-```
+Ese valor debe guardarse para usarlo luego con otras syscalls como `read`, `write` o `close`.
 
 ---
 
-## 5. Leer `argv[1]` desde la pila del proceso
+## 5. `open` y `close`
 
-El siguiente programa obtiene `argv[1]` desde la pila del proceso.
-
-Aunque se usa `write` para mostrar el resultado, el objetivo principal es leer argumentos desde la pila inicial.
-
-Uso esperado:
-
-```bash
-./leer_arg hola
-```
-
-Salida esperada:
-
-```text
-hola
-```
-
-Código:
-
-```asm
-section .data
-newline db 10
-
-section .text
-global _start
-
-_start:
-    ; Al iniciar el programa:
-    ; [rsp]      = argc
-    ; [rsp + 8]  = argv[0]
-    ; [rsp + 16] = argv[1]
-
-    mov rax, [rsp]          ; rax = argc
-    cmp rax, 2              ; verificar si existe argv[1]
-    jl salir_error
-
-    mov rsi, [rsp + 16]     ; rsi = argv[1]
-
-    ; calcular longitud de argv[1]
-    xor rdx, rdx            ; rdx = contador
-
-contar:
-    cmp byte [rsi + rdx], 0
-    je imprimir
-    inc rdx
-    jmp contar
-
-imprimir:
-    ; write(1, argv[1], longitud)
-
-    mov rax, 1              ; syscall: write
-    mov rdi, 1              ; fd = stdout
-    syscall
-
-    ; imprimir salto de línea
-
-    mov rax, 1              ; syscall: write
-    mov rdi, 1              ; fd = stdout
-    mov rsi, newline
-    mov rdx, 1
-    syscall
-
-    ; exit(0)
-
-    mov rax, 60             ; syscall: exit
-    mov rdi, 0
-    syscall
-
-salir_error:
-    ; exit(1)
-
-    mov rax, 60
-    mov rdi, 1
-    syscall
-```
-
-Compilación:
-
-```bash
-nasm -f elf64 leer_arg.asm -o leer_arg.o
-ld leer_arg.o -o leer_arg
-./leer_arg hola
-```
-
-Verificación con `strace`:
-
-```bash
-strace -e trace=write,exit ./leer_arg hola
-```
-
-Salida esperada aproximada:
-
-```text
-write(1, "hola", 4) = 4
-write(1, "\n", 1)   = 1
-exit(0)             = ?
-+++ exited with 0 +++
-```
-
----
-
-## 6. Imitar comandos de Linux
-
-Una forma práctica de aprender syscalls es crear programas pequeños que imiten comandos de Linux.
-
-Por ejemplo:
-
-| Comando real | Programa que podemos crear |
-|---|---|
-| `echo hola` | imprimir un argumento |
-| `touch archivo.txt` | crear un archivo vacío |
-| `chmod 777 archivo.txt` | cambiar permisos de un archivo |
-| redirección simple | crear un archivo y escribir contenido |
-
-Esto permite practicar:
-
-- lectura de argumentos desde la pila del proceso;
-- uso de `argv`;
-- apertura de archivos;
-- creación de archivos;
-- escritura;
-- cierre de archivos;
-- manejo de permisos.
-
-Ejemplo de uso esperado de programas propios:
-
-```bash
-./leer_arg hola
-./mi_touch archivo.txt
-./crear_hola salida.txt
-./mi_chmod755 programa.sh
-```
-
-Estos programas no implementan todos los detalles de los comandos reales, pero permiten entender cómo un programa interactúa con el sistema operativo.
-
----
-
-## 7. Syscalls `open` y `close`
-
-En Linux, las syscalls `open` y `close` suelen usarse juntas.
+En Linux, `open` y `close` suelen usarse juntas.
 
 - `open` abre o crea un archivo.
-- `close` cierra el file descriptor que fue devuelto por `open`.
-
-Por eso no conviene estudiar `open` de manera aislada: si un programa abre un archivo, también debe cerrarlo cuando ya no lo necesita.
+- `close` cierra el file descriptor devuelto por `open`.
 
 Documentación:
 
 - [`open(2)`](https://man7.org/linux/man-pages/man2/open.2.html)
 - [`close(2)`](https://man7.org/linux/man-pages/man2/close.2.html)
-
----
 
 ### Números de syscall
 
@@ -475,18 +203,14 @@ Documentación:
 | `open` | `2` |
 | `close` | `3` |
 
----
-
-### Firma en C
+### Firmas en C
 
 ```c
 int open(const char *pathname, int flags, mode_t mode);
 int close(int fd);
 ```
 
----
-
-### Argumentos de `open` en x86-64 Linux
+### Argumentos de `open`
 
 | Argumento | Registro | Significado |
 |---|---|---|
@@ -494,49 +218,35 @@ int close(int fd);
 | `flags` | `rsi` | forma de apertura |
 | `mode` | `rdx` | permisos si se crea el archivo |
 
-El valor de retorno queda en `rax`.
+Si `open` funciona correctamente, `rax` contiene un file descriptor.
 
-- Si `open` funciona correctamente, `rax` contiene un file descriptor.
-- Si `open` falla, `rax` contiene un valor negativo.
+Si falla, `rax` contiene un valor negativo.
 
----
-
-### Argumentos de `close` en x86-64 Linux
+### Argumentos de `close`
 
 | Argumento | Registro | Significado |
 |---|---|---|
 | `fd` | `rdi` | file descriptor a cerrar |
 
-`close` devuelve su resultado en `rax`.
+Si `close` funciona correctamente, devuelve `0`.
 
-- Si `close` funciona correctamente, devuelve `0`.
-- Si `close` falla, devuelve un valor negativo.
-
----
-
-### Relación entre `open` y `close`
-
-Cuando se abre un archivo con `open`, el kernel devuelve un file descriptor en `rax`.
-
-Ese file descriptor debe guardarse si se quiere usar después con `write`, `read` o `close`.
-
-Ejemplo:
+### Relación básica
 
 ```asm
-mov rax, 2          ; syscall: open
-mov rdi, filename   ; pathname
-mov rsi, O_RDONLY   ; flags
-mov rdx, 0          ; mode
+mov rax, 2          ; open
+mov rdi, filename
+mov rsi, O_RDONLY
+mov rdx, 0
 syscall
 
-mov rbx, rax        ; guardar fd devuelto por open
+mov rbx, rax        ; guardar fd
 
-mov rax, 3          ; syscall: close
+mov rax, 3          ; close
 mov rdi, rbx        ; cerrar el fd devuelto por open
 syscall
 ```
 
-La idea central es:
+La relación importante es:
 
 ```text
 open(...) devuelve un fd en rax.
@@ -546,7 +256,9 @@ Ese mismo fd se usa con close(fd).
 
 ---
 
-### Flags comunes de `open`
+## 6. Flags de `open`
+
+Los flags indican cómo se abrirá el archivo.
 
 | Flag | Valor octal | Significado |
 |---|---:|---|
@@ -557,23 +269,7 @@ Ese mismo fd se usa con close(fd).
 | `O_TRUNC` | `01000` | borrar contenido previo |
 | `O_APPEND` | `02000` | escribir al final |
 
-Los flags se pueden combinar con OR.
-
-Por ejemplo:
-
-```asm
-O_WRONLY | O_CREAT | O_TRUNC
-```
-
-significa:
-
-```text
-Abrir para escritura.
-Crear si no existe.
-Borrar el contenido previo si ya existe.
-```
-
-En NASM podemos definir constantes:
+En NASM se pueden definir así:
 
 ```asm
 %define O_RDONLY 0
@@ -583,7 +279,35 @@ En NASM podemos definir constantes:
 %define O_APPEND 2000o
 ```
 
-Los valores numéricos de estos flags pueden consultarse en los headers del sistema, por ejemplo:
+Los flags se combinan con OR:
+
+```asm
+O_WRONLY | O_CREAT | O_TRUNC
+```
+
+Eso significa:
+
+```text
+Abrir para escritura.
+Crear si no existe.
+Borrar el contenido previo si ya existía.
+```
+
+También puede usarse:
+
+```asm
+O_WRONLY | O_CREAT | O_APPEND
+```
+
+Eso significa:
+
+```text
+Abrir para escritura.
+Crear si no existe.
+Agregar al final del archivo.
+```
+
+Los valores numéricos de los flags se pueden verificar en los headers del sistema:
 
 ```bash
 grep -R "# *define O_APPEND" /usr/include 2>/dev/null | head
@@ -591,9 +315,9 @@ grep -R "# *define O_APPEND" /usr/include 2>/dev/null | head
 
 ---
 
-### Sobre `mode`
+## 7. El argumento `mode`
 
-El argumento `mode` indica los permisos con los que se crea el archivo cuando se usa `O_CREAT`.
+El tercer argumento de `open`, llamado `mode`, indica los permisos con los que se crea el archivo cuando se usa `O_CREAT`.
 
 Por ejemplo:
 
@@ -607,7 +331,7 @@ indica permisos:
 rw-r--r--
 ```
 
-El valor `644o` se interpreta en octal:
+El valor `644o` está en octal:
 
 | Dígito | Usuario afectado | Permiso |
 |---:|---|---|
@@ -619,7 +343,7 @@ Si no se usa `O_CREAT`, el argumento `mode` no tiene efecto práctico.
 
 ---
 
-## Ejemplo 1: abrir y cerrar un archivo existente
+## 8. Ejemplo: abrir y cerrar un archivo existente
 
 Primero creamos el archivo necesario:
 
@@ -708,22 +432,25 @@ exit(0)                       = ?
 +++ exited with 0 +++
 ```
 
-La relación importante es:
+Interpretación:
 
 ```text
 open("archivo.txt", O_RDONLY) = 3
-close(3)                      = 0
 ```
 
-Esto significa que `open` devolvió el file descriptor `3`, y luego `close` cerró ese mismo file descriptor.
+`open` devolvió el file descriptor `3`.
+
+```text
+close(3) = 0
+```
+
+`close` cerró correctamente ese mismo file descriptor.
 
 ---
 
-## Ejemplo 2: crear o truncar un archivo con `O_WRONLY | O_CREAT | O_TRUNC`
+## 9. Ejemplo: crear o truncar un archivo
 
-La syscall `open` también puede crear un archivo, abrirlo en modo escritura y borrar su contenido previo si ya existía.
-
-Para eso se combinan estos flags:
+Este ejemplo usa:
 
 ```asm
 O_WRONLY | O_CREAT | O_TRUNC
@@ -742,19 +469,7 @@ Salida esperada:
 Contenido anterior
 ```
 
-Luego ejecutaremos un programa en ASM que abre `salida.txt` con:
-
-```asm
-O_WRONLY | O_CREAT | O_TRUNC
-```
-
-Esto significa:
-
-```text
-Abrir para escritura.
-Crear si no existe.
-Borrar el contenido anterior si ya existe.
-```
+Luego el programa abre `salida.txt`, borra el contenido anterior y escribe un nuevo mensaje.
 
 Código:
 
@@ -829,7 +544,7 @@ La salida anterior:
 Contenido anterior
 ```
 
-desaparece porque se usó el flag:
+desaparece porque se usó:
 
 ```asm
 O_TRUNC
@@ -855,30 +570,22 @@ Interpretación:
 
 | Línea | Significado |
 |---|---|
-| `open(...) = 3` | el archivo se abrió y el kernel devolvió el file descriptor `3` |
+| `open(...) = 3` | el archivo se abrió y el kernel devolvió el fd `3` |
 | `write(3, ..., 26) = 26` | se escribieron `26` bytes en el archivo asociado al fd `3` |
 | `close(3) = 0` | se cerró correctamente el fd `3` |
 | `exit(0)` | el programa terminó correctamente |
 
-La idea central es:
-
-```text
-open devuelve un file descriptor en rax.
-Ese fd debe guardarse.
-Ese mismo fd se usa luego con write y close.
-```
-
 ---
 
-## Ejemplo 3: agregar contenido con `O_WRONLY | O_CREAT | O_APPEND`
+## 10. Ejemplo: agregar contenido con `O_APPEND`
 
-Si queremos escribir al final del archivo sin borrar su contenido anterior, podemos usar:
+Este ejemplo usa:
 
 ```asm
 O_WRONLY | O_CREAT | O_APPEND
 ```
 
-En ese caso, el contenido nuevo se agrega al final del archivo.
+A diferencia de `O_TRUNC`, `O_APPEND` no borra el contenido anterior. Escribe al final del archivo.
 
 Primero preparamos el archivo necesario:
 
@@ -977,9 +684,162 @@ exit(0)                                 = ?
 +++ exited with 0 +++
 ```
 
-## 8. Abrir y cerrar un archivo usando `argv[1]`
+Comparación:
+
+| Flags | Efecto |
+|---|---|
+| `O_WRONLY | O_CREAT | O_TRUNC` | crea si no existe y borra contenido previo |
+| `O_WRONLY | O_CREAT | O_APPEND` | crea si no existe y agrega al final |
+
+---
+
+## 11. Process stack y argumentos del programa
+
+Cuando un programa empieza, Linux prepara una pila inicial para ese proceso. Esta pila se conoce como **process stack** o **pila del proceso**.
+
+Al iniciar en `_start`, `rsp` apunta al inicio de esa pila.
+
+En ella se encuentran los argumentos del programa:
+
+```text
+[rsp]      = argc
+[rsp + 8]  = argv[0]
+[rsp + 16] = argv[1]
+[rsp + 24] = argv[2]
+[rsp + 32] = argv[3]
+...
+```
+
+Por ejemplo, si ejecutamos:
+
+```bash
+./programa archivo.txt 777
+```
+
+tenemos:
+
+```text
+argc    = 3
+argv[0] = "./programa"
+argv[1] = "archivo.txt"
+argv[2] = "777"
+```
+
+Diferencia importante:
+
+```text
+Los argumentos de una syscall se pasan por registros.
+
+Los argumentos escritos al ejecutar un programa se encuentran inicialmente
+en la pila del proceso.
+```
+
+Ejemplo de lectura desde la pila:
+
+```asm
+mov rax, [rsp]       ; argc
+mov rdi, [rsp + 16]  ; argv[1]
+mov rsi, [rsp + 24]  ; argv[2]
+```
+
+---
+
+## 12. Ejemplo: leer `argv[1]`
+
+Este programa obtiene `argv[1]` desde la pila del proceso y lo imprime.
+
+Uso esperado:
+
+```bash
+./leer_arg hola
+```
+
+Salida esperada:
+
+```text
+hola
+```
+
+Código:
+
+```asm
+section .data
+newline db 10
+
+section .text
+global _start
+
+_start:
+    mov rax, [rsp]
+    cmp rax, 2
+    jl salir_error
+
+    mov rsi, [rsp + 16]
+
+    xor rdx, rdx
+
+contar:
+    cmp byte [rsi + rdx], 0
+    je imprimir
+    inc rdx
+    jmp contar
+
+imprimir:
+    mov rax, 1
+    mov rdi, 1
+    syscall
+
+    mov rax, 1
+    mov rdi, 1
+    mov rsi, newline
+    mov rdx, 1
+    syscall
+
+    mov rax, 60
+    mov rdi, 0
+    syscall
+
+salir_error:
+    mov rax, 60
+    mov rdi, 1
+    syscall
+```
+
+Compilación y ejecución:
+
+```bash
+nasm -f elf64 leer_arg.asm -o leer_arg.o
+ld leer_arg.o -o leer_arg
+./leer_arg hola
+```
+
+Verificación con `strace`:
+
+```bash
+strace -e trace=write,exit ./leer_arg hola
+```
+
+Salida esperada aproximada:
+
+```text
+write(1, "hola", 4) = 4
+write(1, "\n", 1)   = 1
+exit(0)             = ?
++++ exited with 0 +++
+```
+
+---
+
+## 13. Ejemplo: abrir archivo usando `argv[1]`
 
 Ahora el nombre del archivo no estará escrito en `.data`, sino que se leerá desde la pila del proceso.
+
+Primero creamos el archivo necesario:
+
+```bash
+echo "Archivo usando argv" > archivo.txt
+cat archivo.txt
+```
 
 Uso esperado:
 
@@ -996,39 +856,30 @@ section .text
 global _start
 
 _start:
-    ; verificar argc >= 2
-
-    mov rax, [rsp]          ; rax = argc
+    mov rax, [rsp]
     cmp rax, 2
     jl salir_error
 
-    ; open(argv[1], O_RDONLY, 0)
-
-    mov rax, 2              ; syscall: open
-    mov rdi, [rsp + 16]     ; argv[1]
-    mov rsi, O_RDONLY       ; flags
+    mov rax, 2
+    mov rdi, [rsp + 16]
+    mov rsi, O_RDONLY
     mov rdx, 0
     syscall
 
-    ; verificar si open falló
     cmp rax, 0
     jl salir_error
 
-    ; guardar file descriptor
     mov rbx, rax
 
-    ; close(fd)
-    mov rax, 3              ; syscall: close
+    mov rax, 3
     mov rdi, rbx
     syscall
 
-    ; exit(0)
     mov rax, 60
     mov rdi, 0
     syscall
 
 salir_error:
-    ; exit(1)
     mov rax, 60
     mov rdi, 1
     syscall
@@ -1041,10 +892,9 @@ nasm -f elf64 abrir.asm -o abrir.o
 ld abrir.o -o abrir
 ```
 
-Prueba:
+Ejecución:
 
 ```bash
-touch archivo.txt
 ./abrir archivo.txt
 echo $?
 ```
@@ -1084,13 +934,11 @@ exit(1)                         = ?
 +++ exited with 1 +++
 ```
 
-En este caso, el programa no intenta ejecutar `close`, porque `open` falló.
-
 ---
 
-## 9. Crear un archivo vacío tipo `touch`
+## 14. Programa tipo `touch`
 
-Aquí haremos una versión simple.
+El comando `touch` puede crear un archivo vacío. Aquí haremos una versión simple.
 
 Uso esperado:
 
@@ -1110,51 +958,41 @@ Código:
 ```asm
 %define O_WRONLY 1
 %define O_CREAT  100o
-%define MODE_0644 644o
 
 section .text
 global _start
 
 _start:
-    ; verificar argc >= 2
-
-    mov rax, [rsp]          ; argc
+    mov rax, [rsp]
     cmp rax, 2
     jl salir_error
 
-    ; open(argv[1], O_WRONLY | O_CREAT, 0644)
-
     mov rax, 2
-    mov rdi, [rsp + 16]     ; argv[1]
+    mov rdi, [rsp + 16]
     mov rsi, O_WRONLY | O_CREAT
-    mov rdx, MODE_0644
+    mov rdx, 644o
     syscall
 
-    ; verificar error
     cmp rax, 0
     jl salir_error
 
-    ; guardar fd
     mov rbx, rax
 
-    ; close(fd)
     mov rax, 3
     mov rdi, rbx
     syscall
 
-    ; exit(0)
     mov rax, 60
     mov rdi, 0
     syscall
 
 salir_error:
-    ; exit(1)
     mov rax, 60
     mov rdi, 1
     syscall
 ```
 
-Compilación:
+Compilación y ejecución:
 
 ```bash
 nasm -f elf64 mi_touch.asm -o mi_touch.o
@@ -1186,114 +1024,9 @@ exit(0)                                   = ?
 
 ---
 
-## 10. Crear un archivo fijo y escribir "Hola mundo"
+## 15. Crear archivo usando `argv[1]` y escribir contenido
 
-Este programa crea un archivo llamado `salida.txt` y escribe dentro de él el mensaje `Hola mundo`.
-
-Usa:
-
-- `open`;
-- `write`;
-- `close`;
-- `exit`.
-
-Código:
-
-```asm
-%define O_WRONLY 1
-%define O_CREAT  100o
-%define O_TRUNC  1000o
-%define MODE_0644 644o
-
-section .data
-filename db "salida.txt", 0
-mensaje db "Hola mundo", 10
-len equ $ - mensaje
-
-section .text
-global _start
-
-_start:
-    ; open("salida.txt", O_WRONLY | O_CREAT | O_TRUNC, 0644)
-
-    mov rax, 2
-    mov rdi, filename
-    mov rsi, O_WRONLY | O_CREAT | O_TRUNC
-    mov rdx, MODE_0644
-    syscall
-
-    ; verificar error
-    cmp rax, 0
-    jl salir_error
-
-    ; guardar fd
-    mov rbx, rax
-
-    ; write(fd, mensaje, len)
-    mov rax, 1
-    mov rdi, rbx
-    mov rsi, mensaje
-    mov rdx, len
-    syscall
-
-    ; close(fd)
-    mov rax, 3
-    mov rdi, rbx
-    syscall
-
-    ; exit(0)
-    mov rax, 60
-    mov rdi, 0
-    syscall
-
-salir_error:
-    ; exit(1)
-    mov rax, 60
-    mov rdi, 1
-    syscall
-```
-
-Compilación:
-
-```bash
-nasm -f elf64 crear_hola_fijo.asm -o crear_hola_fijo.o
-ld crear_hola_fijo.o -o crear_hola_fijo
-```
-
-Prueba:
-
-```bash
-./crear_hola_fijo
-cat salida.txt
-```
-
-Salida esperada:
-
-```text
-Hola mundo
-```
-
-Verificación con `strace`:
-
-```bash
-strace -e trace=open,write,close,exit ./crear_hola_fijo
-```
-
-Salida esperada aproximada:
-
-```text
-open("salida.txt", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3
-write(3, "Hola mundo\n", 11)                         = 11
-close(3)                                            = 0
-exit(0)                                             = ?
-+++ exited with 0 +++
-```
-
----
-
-## 11. Crear archivo usando `argv[1]` y escribir "Hola mundo"
-
-Ahora el nombre del archivo se pasa por consola.
+Este programa recibe el nombre del archivo por argumento, lo crea o trunca, escribe `Hola mundo` y lo cierra.
 
 Uso esperado:
 
@@ -1301,21 +1034,12 @@ Uso esperado:
 ./crear_hola salida.txt
 ```
 
-El programa debe:
-
-1. leer `argv[1]` desde la pila del proceso;
-2. crear o truncar el archivo;
-3. escribir `Hola mundo`;
-4. cerrar el archivo;
-5. terminar.
-
 Código:
 
 ```asm
 %define O_WRONLY 1
 %define O_CREAT  100o
 %define O_TRUNC  1000o
-%define MODE_0644 644o
 
 section .data
 mensaje db "Hola mundo", 10
@@ -1325,61 +1049,46 @@ section .text
 global _start
 
 _start:
-    ; verificar argc >= 2
-
-    mov rax, [rsp]          ; argc
+    mov rax, [rsp]
     cmp rax, 2
     jl salir_error
 
-    ; open(argv[1], O_WRONLY | O_CREAT | O_TRUNC, 0644)
-
     mov rax, 2
-    mov rdi, [rsp + 16]     ; argv[1]
+    mov rdi, [rsp + 16]
     mov rsi, O_WRONLY | O_CREAT | O_TRUNC
-    mov rdx, MODE_0644
+    mov rdx, 644o
     syscall
 
-    ; verificar error
     cmp rax, 0
     jl salir_error
 
-    ; guardar fd
     mov rbx, rax
 
-    ; write(fd, mensaje, len)
     mov rax, 1
     mov rdi, rbx
     mov rsi, mensaje
     mov rdx, len
     syscall
 
-    ; close(fd)
     mov rax, 3
     mov rdi, rbx
     syscall
 
-    ; exit(0)
     mov rax, 60
     mov rdi, 0
     syscall
 
 salir_error:
-    ; exit(1)
     mov rax, 60
     mov rdi, 1
     syscall
 ```
 
-Compilación:
+Compilación y ejecución:
 
 ```bash
 nasm -f elf64 crear_hola.asm -o crear_hola.o
 ld crear_hola.o -o crear_hola
-```
-
-Prueba:
-
-```bash
 ./crear_hola salida.txt
 cat salida.txt
 ```
@@ -1400,15 +1109,15 @@ Salida esperada aproximada:
 
 ```text
 open("salida.txt", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3
-write(3, "Hola mundo\n", 11)                         = 11
-close(3)                                            = 0
-exit(0)                                             = ?
+write(3, "Hola mundo\n", 11) = 11
+close(3)                    = 0
+exit(0)                     = ?
 +++ exited with 0 +++
 ```
 
 ---
 
-## 12. Syscall `chmod`
+## 16. Syscall `chmod`
 
 La syscall `chmod` cambia los permisos de un archivo.
 
@@ -1428,51 +1137,46 @@ Firma en C:
 int chmod(const char *pathname, mode_t mode);
 ```
 
-Argumentos en x86-64 Linux:
+Argumentos:
 
 | Argumento | Registro | Significado |
 |---|---|---|
 | `pathname` | `rdi` | dirección del nombre del archivo |
 | `mode` | `rsi` | permisos |
 
-El valor de retorno queda en `rax`.
+Permisos comunes:
 
-Si `chmod` termina correctamente, devuelve `0`.
-
-Permisos octales comunes:
-
-| Permiso | Valor octal | Significado |
+| Permiso | NASM | Significado |
 |---|---:|---|
 | `0644` | `644o` | `rw-r--r--` |
 | `0755` | `755o` | `rwxr-xr-x` |
 | `0777` | `777o` | `rwxrwxrwx` |
 
-Ejemplo de preparación de la syscall:
+Ejemplo de preparación:
 
 ```asm
 mov rax, 90         ; chmod
-mov rdi, filename   ; pathname
-mov rsi, 777o       ; permisos rwxrwxrwx
+mov rdi, filename
+mov rsi, 777o
 syscall
 ```
 
 ---
 
-## 13. Programa tipo `chmod` con nombre fijo
+## 17. Programa tipo `chmod` con nombre fijo
 
-Este programa cambia los permisos de `archivo.txt` a `0777`.
-
-Equivale aproximadamente a:
+Primero creamos el archivo necesario:
 
 ```bash
-chmod 777 archivo.txt
+touch archivo.txt
+ls -l archivo.txt
 ```
+
+Este programa cambia los permisos de `archivo.txt` a `0777`.
 
 Código:
 
 ```asm
-%define MODE_0777 777o
-
 section .data
 filename db "archivo.txt", 0
 
@@ -1480,53 +1184,34 @@ section .text
 global _start
 
 _start:
-    ; chmod("archivo.txt", 0777)
-
-    mov rax, 90             ; syscall: chmod
-    mov rdi, filename       ; pathname
-    mov rsi, MODE_0777      ; rwxrwxrwx
+    mov rax, 90
+    mov rdi, filename
+    mov rsi, 777o
     syscall
 
-    ; verificar error
     cmp rax, 0
     jl salir_error
 
-    ; exit(0)
     mov rax, 60
     mov rdi, 0
     syscall
 
 salir_error:
-    ; exit(1)
     mov rax, 60
     mov rdi, 1
     syscall
 ```
 
-Compilación:
+Compilación y ejecución:
 
 ```bash
 nasm -f elf64 chmod_fijo.asm -o chmod_fijo.o
 ld chmod_fijo.o -o chmod_fijo
-```
-
-Prueba:
-
-```bash
-touch archivo.txt
-ls -l archivo.txt
-
 ./chmod_fijo
 ls -l archivo.txt
 ```
 
-Antes de ejecutar el programa podríamos ver algo como:
-
-```text
--rw-r--r--
-```
-
-Después de ejecutar el programa deberíamos ver algo como:
+Salida esperada aproximada:
 
 ```text
 -rwxrwxrwx
@@ -1548,74 +1233,62 @@ exit(0)                    = ?
 
 ---
 
-## 14. Programa tipo `chmod` usando `argv[1]`
+## 18. Programa tipo `chmod` usando `argv[1]`
 
-Ahora haremos una versión más parecida a un comando real.
+Este programa recibe el nombre del archivo por argumento y cambia sus permisos a `0777`.
+
+Primero creamos el archivo necesario:
+
+```bash
+touch prueba.txt
+ls -l prueba.txt
+```
 
 Uso esperado:
 
 ```bash
-./mi_chmod archivo.txt
+./mi_chmod prueba.txt
 ```
-
-El programa tomará el nombre del archivo desde `argv[1]`, ubicado en la pila del proceso.
 
 Código:
 
 ```asm
-%define MODE_0777 777o
-
 section .text
 global _start
 
 _start:
-    ; verificar argc >= 2
-
-    mov rax, [rsp]          ; argc
+    mov rax, [rsp]
     cmp rax, 2
     jl salir_error
 
-    ; chmod(argv[1], 0777)
-
-    mov rax, 90             ; syscall: chmod
-    mov rdi, [rsp + 16]     ; argv[1]
-    mov rsi, MODE_0777      ; rwxrwxrwx
+    mov rax, 90
+    mov rdi, [rsp + 16]
+    mov rsi, 777o
     syscall
 
-    ; verificar error
     cmp rax, 0
     jl salir_error
 
-    ; exit(0)
     mov rax, 60
     mov rdi, 0
     syscall
 
 salir_error:
-    ; exit(1)
     mov rax, 60
     mov rdi, 1
     syscall
 ```
 
-Compilación:
+Compilación y ejecución:
 
 ```bash
 nasm -f elf64 mi_chmod.asm -o mi_chmod.o
 ld mi_chmod.o -o mi_chmod
-```
-
-Prueba:
-
-```bash
-touch prueba.txt
-ls -l prueba.txt
-
 ./mi_chmod prueba.txt
 ls -l prueba.txt
 ```
 
-Salida esperada después del cambio:
+Salida esperada aproximada:
 
 ```text
 -rwxrwxrwx
@@ -1636,3 +1309,78 @@ exit(0)                   = ?
 ```
 
 ---
+
+## 19. Programa tipo `chmod 755` usando `argv[1]`
+
+Este programa recibe el nombre del archivo por argumento y cambia sus permisos a `0755`.
+
+Primero creamos el archivo necesario:
+
+```bash
+touch programa.sh
+ls -l programa.sh
+```
+
+Uso esperado:
+
+```bash
+./mi_chmod755 programa.sh
+```
+
+Código:
+
+```asm
+section .text
+global _start
+
+_start:
+    mov rax, [rsp]
+    cmp rax, 2
+    jl salir_error
+
+    mov rax, 90
+    mov rdi, [rsp + 16]
+    mov rsi, 755o
+    syscall
+
+    cmp rax, 0
+    jl salir_error
+
+    mov rax, 60
+    mov rdi, 0
+    syscall
+
+salir_error:
+    mov rax, 60
+    mov rdi, 1
+    syscall
+```
+
+Compilación y ejecución:
+
+```bash
+nasm -f elf64 mi_chmod755.asm -o mi_chmod755.o
+ld mi_chmod755.o -o mi_chmod755
+./mi_chmod755 programa.sh
+ls -l programa.sh
+```
+
+Salida esperada aproximada:
+
+```text
+-rwxr-xr-x
+```
+
+Verificación con `strace`:
+
+```bash
+strace -e trace=chmod,exit ./mi_chmod755 programa.sh
+```
+
+Salida esperada aproximada:
+
+```text
+chmod("programa.sh", 0755) = 0
+exit(0)                    = ?
++++ exited with 0 +++
+```
