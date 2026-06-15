@@ -1,4 +1,4 @@
-## 1. Referencias útiles
+## 1. Referencias útiles para syscalls
 
 Para programar syscalls directamente en ASM x86-64 Linux, conviene usar dos tipos de referencias:
 
@@ -17,17 +17,15 @@ Esta tabla permite buscar syscalls por nombre y muestra:
 - enlaces al manual;
 - enlaces a la implementación en el kernel.
 
-Por ejemplo, en la tabla se puede verificar que:
+Ejemplo de consulta:
 
-| Syscall | Número | Argumentos principales |
-|---|---:|---|
-| `write` | `1` | `rdi`, `rsi`, `rdx` |
-| `open` | `2` | `rdi`, `rsi`, `rdx` |
-| `close` | `3` | `rdi` |
-| `exit` | `60` | `rdi` |
-| `chmod` | `90` | `rdi`, `rsi` |
-
-Esta tabla es especialmente útil cuando se programa directamente en ASM, porque permite saber qué número colocar en `rax` antes de ejecutar `syscall`.
+```text
+write   -> rax = 1
+open    -> rax = 2
+close   -> rax = 3
+exit    -> rax = 60
+chmod   -> rax = 90
+```
 
 ### Documentación formal
 
@@ -69,7 +67,7 @@ En Linux x86-64, antes de ejecutar `syscall`, se colocan los valores en los sigu
 | Argumento 6 | `r9` |
 | Valor de retorno | `rax` |
 
-Por ejemplo, para hacer una syscall con tres argumentos:
+Ejemplo general:
 
 ```asm
 mov rax, NUMERO_SYSCALL
@@ -79,7 +77,17 @@ mov rdx, ARGUMENTO_3
 syscall
 ```
 
-El resultado queda en `rax`.
+Ejemplo concreto con `write`:
+
+```asm
+mov rax, 1          ; syscall: write
+mov rdi, 1          ; fd = stdout
+mov rsi, mensaje    ; dirección del mensaje
+mov rdx, len        ; cantidad de bytes
+syscall
+```
+
+El resultado de una syscall queda en `rax`.
 
 Si la syscall falla, normalmente `rax` contiene un valor negativo.
 
@@ -89,7 +97,13 @@ Si la syscall falla, normalmente `rax` contiene un valor negativo.
 
 Un **file descriptor** es un número entero que identifica un recurso abierto por un proceso.
 
-Ese recurso puede ser un archivo,la terminal, un dispositivo, etc.
+Ese recurso puede ser:
+
+- un archivo;
+- la terminal;
+- una tubería;
+- un socket;
+- otro dispositivo.
 
 Todo proceso en Linux inicia normalmente con tres file descriptors abiertos:
 
@@ -106,6 +120,36 @@ mov rdi, 1
 ```
 
 se está indicando que se quiere escribir en el file descriptor `1`, es decir, en la salida estándar.
+
+Ejemplo mínimo de escritura en `stdout`:
+
+```asm
+section .data
+mensaje db "Usando stdout", 10
+len equ $ - mensaje
+
+section .text
+global _start
+
+_start:
+    mov rax, 1          ; write
+    mov rdi, 1          ; fd = stdout
+    mov rsi, mensaje
+    mov rdx, len
+    syscall
+
+    mov rax, 60         ; exit
+    mov rdi, 0
+    syscall
+```
+
+Compilación:
+
+```bash
+nasm -f elf64 stdout.asm -o stdout.o
+ld stdout.o -o stdout
+./stdout
+```
 
 Cuando se abre un archivo con `open`, el kernel devuelve un nuevo file descriptor en `rax`.
 
@@ -168,7 +212,7 @@ Los argumentos escritos al ejecutar un programa se encuentran inicialmente
 en la pila del proceso.
 ```
 
-Ejemplo:
+Ejemplo de lectura desde la pila:
 
 ```asm
 mov rax, [rsp]       ; rax = argc
@@ -308,6 +352,17 @@ Esto permite practicar:
 - cierre de archivos;
 - manejo de permisos.
 
+Ejemplo de uso esperado de programas propios:
+
+```bash
+./leer_arg hola
+./mi_touch archivo.txt
+./crear_hola salida.txt
+./mi_chmod755 programa.sh
+```
+
+Estos programas no implementan todos los detalles de los comandos reales, pero permiten entender cómo un programa interactúa con el sistema operativo.
+
 ---
 
 ## 7. Syscall `open`
@@ -356,12 +411,6 @@ Flags comunes:
 
 Los flags se pueden combinar con OR.
 
-Por ejemplo:
-
-```text
-O_WRONLY | O_CREAT | O_TRUNC
-```
-
 En NASM podemos definir constantes:
 
 ```asm
@@ -371,10 +420,24 @@ En NASM podemos definir constantes:
 %define O_TRUNC  1000o
 ```
 
-Y luego combinarlas así:
+Ejemplo de preparación para abrir en solo lectura:
 
 ```asm
+mov rax, 2              ; syscall: open
+mov rdi, filename       ; pathname
+mov rsi, O_RDONLY       ; flags
+mov rdx, 0              ; mode no se usa si no se crea
+syscall
+```
+
+Ejemplo de preparación para crear o truncar un archivo:
+
+```asm
+mov rax, 2
+mov rdi, filename
 mov rsi, O_WRONLY | O_CREAT | O_TRUNC
+mov rdx, 644o
+syscall
 ```
 
 ---
@@ -414,6 +477,16 @@ syscall
 ```
 
 Si un programa abre un archivo, debe cerrarlo cuando ya no lo necesita.
+
+Ejemplo típico después de usar `open`:
+
+```asm
+mov rbx, rax    ; guardar el fd devuelto por open
+
+mov rax, 3      ; close
+mov rdi, rbx    ; fd
+syscall
+```
 
 ---
 
@@ -755,6 +828,16 @@ Argumentos en x86-64 Linux:
 
 Aunque `write` suele usarse para imprimir en pantalla con `fd = 1`, también puede escribir en archivos abiertos con `open`.
 
+Ejemplo de `write` hacia un archivo cuyo file descriptor está guardado en `rbx`:
+
+```asm
+mov rax, 1          ; syscall: write
+mov rdi, rbx        ; fd
+mov rsi, mensaje    ; buffer
+mov rdx, len        ; cantidad de bytes
+syscall
+```
+
 ---
 
 ## 13. Crear un archivo fijo y escribir "Hola mundo"
@@ -1066,21 +1149,10 @@ Interpretación:
 | `ENOENT` | el archivo o directorio no existe |
 | `exit(1)` | el programa terminó con código de error |
 
----
-
-## 17. Comparar con comandos reales usando `strace`
-
-También se puede usar `strace` sobre comandos reales de Linux.
-
-Por ejemplo:
+Ejemplo de comparación con comandos reales:
 
 ```bash
 strace -e trace=open,close,exit touch archivo.txt
-```
-
-O para observar `chmod`:
-
-```bash
 strace -e trace=chmod,exit chmod 777 archivo.txt
 ```
 
@@ -1088,7 +1160,7 @@ Esto ayuda a comparar un comando real con nuestro programa en ensamblador.
 
 ---
 
-## 18. Syscall `chmod`
+## 17. Syscall `chmod`
 
 La syscall `chmod` cambia los permisos de un archivo.
 
@@ -1127,21 +1199,18 @@ Permisos octales comunes:
 | `0755` | `755o` | `rwxr-xr-x` |
 | `0777` | `777o` | `rwxrwxrwx` |
 
-Por ejemplo:
+Ejemplo de preparación de la syscall:
 
 ```asm
-mov rsi, 777o
-```
-
-indica permisos:
-
-```text
-rwxrwxrwx
+mov rax, 90         ; chmod
+mov rdi, filename   ; pathname
+mov rsi, 777o       ; permisos rwxrwxrwx
+syscall
 ```
 
 ---
 
-## 19. Programa tipo `chmod` con nombre fijo
+## 18. Programa tipo `chmod` con nombre fijo
 
 Este programa cambia los permisos de `archivo.txt` a `0777`.
 
@@ -1231,7 +1300,7 @@ exit(0)                    = ?
 
 ---
 
-## 20. Programa tipo `chmod` usando `argv[1]`
+## 19. Programa tipo `chmod` usando `argv[1]`
 
 Ahora haremos una versión más parecida a un comando real.
 
@@ -1320,7 +1389,7 @@ exit(0)                   = ?
 
 ---
 
-## 21. Programa tipo `chmod 755` usando `argv[1]`
+## 20. Programa tipo `chmod 755` usando `argv[1]`
 
 También podemos hacer una versión que aplique permisos `0755`.
 
@@ -1407,4 +1476,115 @@ exit(0)                    = ?
 
 ---
 
+## 21. Programa integrador: crear archivo y hacerlo ejecutable
 
+Este programa recibe un nombre de archivo, lo crea vacío y luego cambia sus permisos a `0755`.
+
+Uso esperado:
+
+```bash
+./crear_ejecutable script.sh
+```
+
+Código:
+
+```asm
+%define O_WRONLY 1
+%define O_CREAT  100o
+%define MODE_0644 644o
+%define MODE_0755 755o
+
+section .text
+global _start
+
+_start:
+    ; verificar argc >= 2
+
+    mov rax, [rsp]          ; argc
+    cmp rax, 2
+    jl salir_error
+
+    ; guardar argv[1] en r12 para reutilizarlo
+    mov r12, [rsp + 16]
+
+    ; open(argv[1], O_WRONLY | O_CREAT, 0644)
+
+    mov rax, 2              ; syscall: open
+    mov rdi, r12            ; pathname
+    mov rsi, O_WRONLY | O_CREAT
+    mov rdx, MODE_0644
+    syscall
+
+    ; verificar error
+    cmp rax, 0
+    jl salir_error
+
+    ; guardar fd
+    mov rbx, rax
+
+    ; close(fd)
+
+    mov rax, 3              ; syscall: close
+    mov rdi, rbx
+    syscall
+
+    ; chmod(argv[1], 0755)
+
+    mov rax, 90             ; syscall: chmod
+    mov rdi, r12            ; pathname
+    mov rsi, MODE_0755
+    syscall
+
+    ; verificar error
+    cmp rax, 0
+    jl salir_error
+
+    ; exit(0)
+
+    mov rax, 60
+    mov rdi, 0
+    syscall
+
+salir_error:
+    ; exit(1)
+
+    mov rax, 60
+    mov rdi, 1
+    syscall
+```
+
+Compilación:
+
+```bash
+nasm -f elf64 crear_ejecutable.asm -o crear_ejecutable.o
+ld crear_ejecutable.o -o crear_ejecutable
+```
+
+Prueba:
+
+```bash
+./crear_ejecutable script.sh
+ls -l script.sh
+```
+
+Salida esperada aproximada:
+
+```text
+-rwxr-xr-x
+```
+
+Verificación con `strace`:
+
+```bash
+strace -e trace=open,close,chmod,exit ./crear_ejecutable script.sh
+```
+
+Salida esperada aproximada:
+
+```text
+open("script.sh", O_WRONLY|O_CREAT, 0644) = 3
+close(3)                                  = 0
+chmod("script.sh", 0755)                  = 0
+exit(0)                                   = ?
++++ exited with 0 +++
+```
