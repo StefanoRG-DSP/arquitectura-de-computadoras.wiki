@@ -168,39 +168,83 @@ Código principal en C++ que llama a la función en ensamblador:
 #include <iostream>
 #include <cstdlib>
 #include <cmath>
+#include <iomanip>
 
-extern "C" void asmFloatNormTwo(float *v1, int N, float *n2);
-void cFloatNormTwo(float *v1, int N, float *n2);
+extern "C" void asmVecSum(float *v1, float *v2, float *v3, long N);
+
+void cVecSum(float *v1, float *v2, float *v3, long N);
 
 int main()
 {
-    int N = 1024;
-    float *v1 = new float[N];
-    float n2C, n2Asm;
+    long N = 1024; // debe ser múltiplo de 4 para este ASM
 
-    for (int i = 0; i < N; i++)
+    float *v1   = static_cast<float *>(std::aligned_alloc(16, N * sizeof(float)));
+    float *v2   = static_cast<float *>(std::aligned_alloc(16, N * sizeof(float)));
+    float *vC   = static_cast<float *>(std::aligned_alloc(16, N * sizeof(float)));
+    float *vAsm = static_cast<float *>(std::aligned_alloc(16, N * sizeof(float)));
+
+    if (v1 == nullptr || v2 == nullptr || vC == nullptr || vAsm == nullptr)
     {
-        v1[i] = (float)i;
+        std::cerr << "Error reservando memoria\n";
+        return 1;
     }
 
-    cFloatNormTwo(v1, N, &n2C);
-    asmFloatNormTwo(v1, N, &n2Asm);
+    for (long i = 0; i < N; i++)
+    {
+        v1[i] = static_cast<float>(i);
+        v2[i] = static_cast<float>(2 * i);
+        vC[i] = 0.0f;
+        vAsm[i] = 0.0f;
+    }
 
-    std::cout << n2C << "\n" << n2Asm << "\n";
+    cVecSum(v1, v2, vC, N);
+    asmVecSum(v1, v2, vAsm, N);
 
-    delete[] v1;
+    bool correcto = true;
+
+    for (long i = 0; i < N; i++)
+    {
+        if (std::fabs(vC[i] - vAsm[i]) > 1e-5f)
+        {
+            correcto = false;
+
+            std::cout << "Diferencia en i = " << i << "\n";
+            std::cout << "C++: " << vC[i] << "\n";
+            std::cout << "ASM: " << vAsm[i] << "\n";
+            break;
+        }
+    }
+
+    std::cout << std::fixed << std::setprecision(2);
+
+    std::cout << "Primeros resultados:\n";
+    for (int i = 0; i < 8; i++)
+    {
+        std::cout << "i = " << i
+                  << " | C++ = " << vC[i]
+                  << " | ASM = " << vAsm[i]
+                  << "\n";
+    }
+
+    if (correcto)
+        std::cout << "\nLos resultados coinciden.\n";
+    else
+        std::cout << "\nLos resultados NO coinciden.\n";
+
+    std::free(v1);
+    std::free(v2);
+    std::free(vC);
+    std::free(vAsm);
 
     return 0;
 }
 
-void cFloatNormTwo(float *v1, int N, float *n2)
+void cVecSum(float *v1, float *v2, float *v3, long N)
 {
-    float sum = 0;
-    for (int i = 0; i < N; i++)
+    for (long i = 0; i < N; i++)
     {
-        sum += v1[i] * v1[i];
+        v3[i] = v1[i] + v2[i];
     }
-    n2[0] = sqrtf(sum);
 }
 ```
 
