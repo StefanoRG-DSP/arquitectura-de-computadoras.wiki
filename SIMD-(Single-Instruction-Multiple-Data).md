@@ -253,3 +253,133 @@ Para generar el ejecutable:
 ```shell
 g++ asmVecsum.o example.cpp -o example -lm
 ```
+# Problemas para aplicar SIMD en C++
+
+## Problema 1: Producto punto y decisión por umbral
+
+Se tienen dos arreglos `A` y `B` de tipo `float`, ambos de tamaño `N`. Se desea calcular el producto punto entre ambos vectores y decidir si el resultado supera un umbral dado.
+
+```cpp
+resultado = A[0]*B[0] + A[1]*B[1] + ... + A[N-1]*B[N-1]
+```
+
+Usar:
+
+```cpp
+N = 1 << 24;
+umbral = 1.0e8f;
+```
+
+### Incisos
+
+a) Implementar una función en C++ serial que reciba `A`, `B` y `N`, y retorne el producto punto.
+
+b) Implementar una función usando SIMD que calcule el mismo producto punto procesando varios elementos por iteración.
+
+c) Considerar el caso en que `N` no sea múltiplo exacto del número de elementos procesados por SIMD. Implementar el tratamiento de los elementos restantes.
+
+d) Comparar el resultado de la versión serial y la versión SIMD. Aceptar una pequeña diferencia numérica por el orden distinto de las sumas.
+
+e) Medir el tiempo de ejecución de ambas versiones y calcular el speedup:
+
+```cpp
+speedup = tiempo_serial / tiempo_simd;
+```
+
+g) Usar el resultado para decidir si:
+
+```cpp
+resultado >= umbral
+```
+
+h) Implementar un programa en Python y realizar las comparaciones con las funciones codificadas en C++ y SIMD. Calcular los tiempos de ejecución y speedUP.
+
+---
+
+## Problema 2
+
+Se tiene una señal discreta almacenada en un arreglo `x` de tipo `float` y tamaño `N`. Se desea aplicar un filtro de promedio móvil de 4 muestras:
+
+```cpp
+y[i] = 0.25f*x[i] + 0.25f*x[i+1] + 0.25f*x[i+2] + 0.25f*x[i+3]
+```
+
+La salida `y` tendrá tamaño `N - 3`.
+
+Usar:
+
+```cpp
+N = 1 << 24;
+```
+
+### Incisos
+
+a) Implementar una versión en C++ serial que calcule todos los valores de `y`.
+
+b) Implementar una versión usando SIMD que calcule varios valores de `y` por iteración.
+
+c) Inicializar la señal `x` con valores conocidos, por ejemplo:
+
+```cpp
+x[i] = i % 100;
+```
+
+d) Verificar que ambas versiones produzcan resultados equivalentes.
+
+e) Medir el tiempo de ejecución de la versión en C++ y de la versión SIMD y calcular el speedup obtenido.
+
+g) Modificar el tamaño de la ventana a 8 muestras:
+
+```cpp
+y[i] = (x[i] + x[i+1] + ... + x[i+7]) / 8.0f;
+```
+
+h) Analizar si al aumentar el tamaño de la ventana mejora, empeora o se mantiene el beneficio de SIMD.
+
+i) Implementar un programa en Python y realizar las comparaciones con las funciones codificadas en C++ y SIMD. Calcular los tiempos de ejecución y speedUP.
+
+## Problema 3
+
+Se tiene un conjunto de `N` puntos en 2D almacenados en dos arreglos separados:
+
+```cpp
+x[i]
+y[i]
+```
+
+También se tiene un punto de referencia:
+
+```cpp
+x0 = 50.0f;
+y0 = 50.0f;
+```
+
+Se desea encontrar el índice del punto más cercano al punto de referencia. Para evitar calcular raíces cuadradas, usar la distancia al cuadrado:
+
+```cpp
+distancia[i] = (x[i] - x0)^2 + (y[i] - y0)^2
+```
+
+Usar:
+
+```cpp
+N = 1 << 24;
+```
+
+### Incisos
+
+a) Implementar una versión en C++ serial que recorra todos los puntos y encuentre la menor distancia.
+
+b) La función debe retornar tanto la menor distancia encontrada como el índice del punto correspondiente.
+
+c) Implementar una versión usando SIMD para calcular varias distancias al cuadrado por iteración.
+
+d) En la versión SIMD, mantener un conjunto de mínimos parciales y luego reducirlos para obtener el mínimo global.
+
+e) Considerar el caso en que `N` no sea múltiplo exacto del tamaño del vector SIMD.
+
+f) Comparar el índice y la distancia obtenidos por la versión serial y la versión SIMD.
+
+g) Medir el tiempo de ejecución de ambas versiones y calcular el speedup.
+
+h) Implementar un programa en Python y realizar las comparaciones con las funciones codificadas en C++ y SIMD. Calcular los tiempos de ejecución y speedUP.
