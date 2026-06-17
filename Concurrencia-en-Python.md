@@ -448,6 +448,8 @@ Implemente un programa que realice lo siguiente:
    acc = acc ^ ((acc << 3) & 0xFFFFFFFF)
    acc = acc & 0xFFFFFFFF
 
+5. Hacer que la función trabajo_cpu(n) retorne el valor final de acc.
+
 El programa debe comparar cuatro versiones:
 
 Ejecución serial.
@@ -459,10 +461,23 @@ Para cada versión, mida el tiempo de ejecución y verifique que todas produzcan
 
 ## EJercicio 2
 
-Se desea evaluar el rendimiento de distintas formas de ejecución en Python para una tarea que procesa bloques grandes de datos en memoria mediante una función implementada internamente en código nativo.
+Implementar un programa que genere varios bloques grandes de datos y calcule un resultado para cada bloque usando una función de procesamiento intensivo implementada en una librería de Python escrita en C. Para ello, considerar que La tarea principal consistirá en calcular el hash SHA-256 de varios bloques de bytes.
 
-Implemente un programa que genere varios bloques grandes de datos y calcule un resultado para cada bloque usando una función de procesamiento intensivo implementada en una librería de Python escrita en C, por ejemplo, una función de hash como SHA-256.
+## Función principal a implementar
 
+Implemente una función llamada `calcular_hash(datos)` que reciba un bloque de bytes y retorne su hash SHA-256.
+
+La función debe usar `hashlib.sha256`.
+
+## Datos de entrada
+
+El programa debe crear una lista de bloques grandes de datos en memoria.
+
+Use, por ejemplo:
+
+```python
+cantidad = 16
+tamano = 8 * 1024 * 1024
 El programa debe comparar cuatro versiones:
 
 Ejecución serial.
@@ -471,15 +486,3 @@ Ejecución usando threading.
 Ejecución usando asyncio.
 
 Para cada versión, mida el tiempo de ejecución y verifique que todas produzcan los mismos resultados.
-
-## Ejercicio 3
-Implemente un programa donde se realicen muchas operaciones pequeñas de comunicación, por ejemplo, múltiples conexiones TCP locales. Cada operación debe consistir en enviar una pequeña cantidad de datos y recibir una respuesta pequeña.
-
-El programa debe comparar cuatro versiones:
-
-Ejecución serial.
-Ejecución usando multiprocessing.
-Ejecución usando threading.
-Ejecución usando asyncio.
-
-Para cada versión, mida el tiempo de ejecución y verifique que todas produzcan resultados equivalentes.
