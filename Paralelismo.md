@@ -682,7 +682,230 @@ To = 2^P      -> W = O(2^P)      -> mala escalabilidad
 
 La isoeﬁciencia permite comparar algoritmos paralelos no solo por su speedup, sino por cuánto debe crecer el problema para que siga siendo eficiente usar más procesadores.
 
+# Ejercicios sobre métricas para evaluar el paralelismo
 
+### Ejercicio 1
+
+Un programa tarda `100 s` en ejecutarse secuencialmente. Se sabe que el `20%` del programa es estrictamente serial y el `80%` puede paralelizarse.
+
+Calcular el speedup esperado y la eficiencia al usar:
+
+- `4` procesadores
+- `8` procesadores
+- `16` procesadores
+
+Indicar en qué punto el aumento de procesadores deja de producir una mejora significativa.
+
+### Ejercicio 2
+
+Un algoritmo tiene una fracción serial de `12%`. Se desea saber si vale la pena pasar de `8` a `32` procesadores para ejecutar exactamente el mismo problema.
+
+Calcular:
+
+- El speedup esperado con `8` procesadores.
+- El speedup esperado con `32` procesadores.
+- La mejora relativa al pasar de `8` a `32` procesadores.
+- Si el cambio se justifica desde el punto de vista del rendimiento.
+
+### Ejercicio 3
+
+Una simulación científica tiene una fracción serial de `5%`. El tamaño del problema aumenta proporcionalmente al número de procesadores disponibles.
+
+Calcular el speedup escalado y la eficiencia para:
+
+- `P = 8`
+- `P = 16`
+- `P = 32`
+
+Explicar por qué esta métrica es más apropiada que Amdahl para este caso.
+
+### Ejercicio 4
+
+Un programa de procesamiento de imágenes mantiene fija su etapa de lectura de datos, pero aumenta la cantidad de imágenes procesadas cuando hay más núcleos disponibles. La fracción serial es de `10%`.
+
+Calcular el speedup escalado para `12` procesadores.
+
+Indicar si el programa aprovecha adecuadamente el aumento del tamaño del problema.
+
+### Ejercicio 5
+
+Un programa tarda `80 s` usando un procesador y `14 s` usando `8` procesadores.
+
+Calcular:
+
+- El speedup medido.
+- La fracción serial efectiva usando la métrica de Karp-Flatt.
+- Si el resultado sugiere que existen overheads importantes de paralelización.
+
+### Ejercicio 6
+
+Un programa tarda `200 s` con un procesador. Al ejecutarlo con diferentes cantidades de procesadores se obtienen los siguientes tiempos:
+
+| Procesadores | Tiempo paralelo |
+|---:|---:|
+| 4 | 60 s |
+| 8 | 35 s |
+| 16 | 25 s |
+
+Calcular la fracción serial efectiva para cada caso usando Karp-Flatt.
+
+Determinar si el paralelismo mejora o empeora al aumentar la cantidad de procesadores.
+
+### Ejercicio 7
+
+Un algoritmo paralelo tiene un overhead aproximado:
+
+```text
+To = P log2(P)
+```
+
+Se desea mantener una eficiencia de `80%`.
+
+Determinar:
+
+- La función de isoeficiencia.
+- El tamaño mínimo del problema para `P = 8`.
+- El tamaño mínimo del problema para `P = 16`.
+- El tamaño mínimo del problema para `P = 32`.
+
+### Ejercicio 8
+
+Se comparan dos algoritmos paralelos:
+
+```text
+Algoritmo A: To = P^2
+Algoritmo B: To = P log2(P)
+```
+
+Para una eficiencia constante de `75%`, determinar cuál algoritmo escala mejor.
+
+Justificar la respuesta usando isoeficiencia.
+
+---
+
+
+## Ejercicio 9
+
+Un laboratorio debe procesar un lote fijo de imágenes médicas antes de las 8:00 a.m.
+
+Con un solo procesador, el procesamiento completo tarda:
+
+```text
+T1 = 12 horas
+```
+
+Al analizar el código, se estima que el `12%` del programa no puede paralelizarse. El resto sí puede dividirse entre procesadores.
+
+Se evalúan tres configuraciones en la nube:
+
+```text
+8 procesadores
+16 procesadores
+32 procesadores
+```
+
+El costo es S/ 2.00 por procesador-hora y el laboratorio necesita terminar el procesamiento en menos de 2 horas. Durante una prueba real con `16` procesadores, el programa tardó 1.75 horas.
+
+Se le pide decidir:
+
+1. Qué configuración conviene elegir inicialmente según el análisis teórico.
+2. Si la medición real cambia la decisión.
+3. Si vale la pena pagar por `32` procesadores.
+4. Qué métrica usar en cada parte del análisis.
+
+---
+
+## Ejercicio 10
+
+Un grupo de investigación ejecuta una simulación numérica. Con un procesador, una simulación básica tarda 180 minutos.
+
+El programa tiene una etapa de preparación y lectura de datos que no se puede paralelizar. Esa parte representa aproximadamente 10% del tiempo. El resto corresponde al cálculo numérico principal.
+
+El grupo tiene dos objetivos posibles:
+
+```text
+Objetivo A: terminar la misma simulación más rápido.
+Objetivo B: usar más procesadores para simular una malla más fina en el mismo tiempo aproximado.
+```
+
+Las opciones disponibles son:
+
+```text
+8 procesadores
+16 procesadores
+32 procesadores
+```
+
+El costo implica S/ 1.50 por procesador-hora. Además, se sabe que el overhead del algoritmo crece aproximadamente como:
+
+```text
+To = 0.5 P log2(P)
+```
+
+El grupo quiere mantener una eficiencia mínima de:
+
+```text
+75%
+```
+
+Decidir:
+
+1. Qué modelo conviene usar para el objetivo A.
+2. Qué modelo conviene usar para el objetivo B.
+3. Cuál configuración usar si se desea aumentar el tamaño efectivo del problema al menos `20` veces.
+4. Si la configuración elegida mantiene una eficiencia razonable según el overhead.
+5. Qué decisión tomar considerando costo y objetivo científico.
+
+---
+
+## Ejercicio 11
+
+Una universidad procesa trabajos enviados por estudiantes a una plataforma de evaluación automatizada. La versión secuencial del evaluador tarda T1 = 240 minutos
+
+Se tienen dos implementaciones paralelas:
+
+```text
+Implementación A:
+usa memoria compartida y locks.
+
+Implementación B:
+divide los datos por bloques y reduce la sincronización.
+```
+
+Se hicieron mediciones reales:
+
+```text
+Implementación A con 16 procesadores: 28 min
+Implementación A con 32 procesadores: 24 min
+
+Implementación B con 16 procesadores: 34 min
+Implementación B con 32 procesadores: 18 min
+```
+
+El costo de ejecución es S/ 1.20 por procesador-hora. Además, el overhead estimado de cada implementación es:
+
+```text
+A: To = P^2
+B: To = 4P log2(P) + P
+```
+
+La universidad tiene dos escenarios:
+
+```text
+Escenario 1:
+procesar el lote actual en menos de 30 minutos.
+
+Escenario 2:
+el próximo ciclo habrá tres veces más estudiantes y se desea seguir procesando todo en menos de 60 minutos.
+```
+
+Decidir:
+
+1. Qué implementación y número de procesadores conviene para el escenario 1.
+2. Qué implementación conviene para el escenario 2.
+3. Qué indican las mediciones reales sobre la fracción serial efectiva.
+4. Qué implementación escala mejor.
+5. Qué ley o métrica se usa en cada decisión.
 
 # Multiprocessing
 
