@@ -389,38 +389,7 @@ Ejemplos:
 - sistemas que atienden muchas conexiones concurrentes;
 - pipelines de I/O donde las operaciones soportan `await`.
 
-Ejemplo donde `asyncio` es más apropiado que threads:
-
-```python
-import asyncio
-import aiohttp
-
-
-async def descargar(session, url):
-    async with session.get(url) as respuesta:
-        print(url, respuesta.status)
-
-
-async def main():
-    urls = [
-        "https://example.com",
-        "https://www.python.org",
-        "https://www.wikipedia.org"
-    ]
-
-    async with aiohttp.ClientSession() as session:
-        tareas = [descargar(session, url) for url in urls]
-        await asyncio.gather(*tareas)
-
-
-asyncio.run(main())
-```
-
-En este caso, `aiohttp` sí está diseñado para programación asíncrona. Si el número de solicitudes crece mucho, `asyncio` suele ser más escalable que crear un thread por solicitud.
-
----
-
-## 10. Comparación concreta
+## 9. Comparación concreta
 
 ### Caso donde threads son mejores que `asyncio`
 
@@ -448,7 +417,7 @@ Crear miles de threads puede consumir mucha memoria y aumentar el costo de plani
 
 ---
 
-## 11. Regla práctica
+## 10. Regla práctica
 
 Usa esta regla para decidir:
 
@@ -460,3 +429,19 @@ Usa esta regla para decidir:
 | Muchas tareas de red compatibles con `async` | `asyncio` |
 | Código existente con librerías bloqueantes | `threading` |
 | Servidor o cliente con muchas conexiones simultáneas | `asyncio` |
+
+# Ejercicios
+
+## Ejercicio 1
+Implemente un programa que ejecute una función de cálculo pesado sobre varias tareas independientes. La función debe realizar una cantidad considerable de operaciones aritméticas en Python puro, de modo que el tiempo de ejecución dependa principalmente del uso del procesador.
+
+El programa debe comparar cuatro versiones:
+
+Ejecución serial.
+Ejecución usando multiprocessing.
+Ejecución usando threading.
+Ejecución usando asyncio.
+
+Para cada versión, mida el tiempo de ejecución y verifique que todas produzcan los mismos resultados.
+
+## EJercicio 2
