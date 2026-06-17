@@ -433,7 +433,20 @@ Usa esta regla para decidir:
 # Ejercicios
 
 ## Ejercicio 1
-Implemente un programa que ejecute una función de cálculo pesado sobre varias tareas independientes. La función debe realizar una cantidad considerable de operaciones aritméticas en Python puro, de modo que el tiempo de ejecución dependa principalmente del uso del procesador.
+Implemente un programa que realice lo siguiente:
+
+1. Definir una función llamada `trabajo_cpu(n)` que reciba un entero `n`.
+
+2. Dentro de `trabajo_cpu(n)`, crear una variable acumuladora `acc = 0`.
+
+3. Ejecutar un bucle desde `i = 0` hasta `i = n - 1`.
+
+4. En cada iteración, actualizar `acc` usando operaciones aritméticas e instrucciones bit a bit. Por ejemplo:
+
+   ```python
+   acc = acc + ((i * i + 3 * i + 7) % 97)
+   acc = acc ^ ((acc << 3) & 0xFFFFFFFF)
+   acc = acc & 0xFFFFFFFF
 
 El programa debe comparar cuatro versiones:
 
@@ -445,3 +458,28 @@ Ejecución usando asyncio.
 Para cada versión, mida el tiempo de ejecución y verifique que todas produzcan los mismos resultados.
 
 ## EJercicio 2
+
+Se desea evaluar el rendimiento de distintas formas de ejecución en Python para una tarea que procesa bloques grandes de datos en memoria mediante una función implementada internamente en código nativo.
+
+Implemente un programa que genere varios bloques grandes de datos y calcule un resultado para cada bloque usando una función de procesamiento intensivo implementada en una librería de Python escrita en C, por ejemplo, una función de hash como SHA-256.
+
+El programa debe comparar cuatro versiones:
+
+Ejecución serial.
+Ejecución usando multiprocessing.
+Ejecución usando threading.
+Ejecución usando asyncio.
+
+Para cada versión, mida el tiempo de ejecución y verifique que todas produzcan los mismos resultados.
+
+## Ejercicio 3
+Implemente un programa donde se realicen muchas operaciones pequeñas de comunicación, por ejemplo, múltiples conexiones TCP locales. Cada operación debe consistir en enviar una pequeña cantidad de datos y recibir una respuesta pequeña.
+
+El programa debe comparar cuatro versiones:
+
+Ejecución serial.
+Ejecución usando multiprocessing.
+Ejecución usando threading.
+Ejecución usando asyncio.
+
+Para cada versión, mida el tiempo de ejecución y verifique que todas produzcan resultados equivalentes.
