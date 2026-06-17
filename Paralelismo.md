@@ -1057,3 +1057,326 @@ if __name__ == "__main__":
     print("Max diferencia secuencial :", diff_seq)
     print("Max diferencia paralelo   :", diff_par)
 ```
+# Ejercicios
+
+## Ejercicio 1:
+
+Implementar un programa en Python que procese una carpeta con varios archivos `.txt` y compare el tiempo de ejecución de una versión **serial** contra una versión usando **`multiprocessing`**.
+
+La carpeta de entrada será:
+
+```text
+datos/
+```
+
+Cada archivo debe procesarse de forma independiente.
+
+Para cada archivo, el programa debe calcular:
+
+```text
+1. Número total de líneas.
+2. Número total de palabras.
+3. Número total de caracteres.
+4. Cantidad de vocales: a, e, i, o, u.
+5. Un puntaje_cpu artificialmente costoso.
+```
+
+El `puntaje_cpu` debe calcularse recorriendo varias veces el contenido del archivo. Para cada carácter del texto, se debe realizar una operación numérica simple basada en su código ASCII usando `ord()`.
+
+La cantidad de repeticiones de este cálculo debe controlarse con una variable:
+
+```text
+R
+```
+
+Mientras mayor sea `R`, mayor será la carga de CPU por archivo.
+
+---
+
+### Versión 1: implementación serial
+
+Procesar los archivos uno por uno usando un solo proceso.
+
+```text
+archivo_1.txt → procesar
+archivo_2.txt → procesar
+archivo_3.txt → procesar
+...
+```
+
+Medir el tiempo total de ejecución.
+
+---
+
+### Versión 2: implementación con multiprocessing
+
+Procesar varios archivos en paralelo usando `multiprocessing`.
+
+Cada proceso debe encargarse de procesar uno o más archivos.
+
+Se debe medir el tiempo total usando diferentes cantidades de procesos:
+
+```text
+2 procesos
+4 procesos
+8 procesos
+```
+
+---
+
+### Opciones permitidas explícitamente
+
+Se permite usar únicamente:
+
+```text
+multiprocessing
+os.listdir()
+os.path.join()
+time.perf_counter()
+open()
+with open(...) as archivo
+ord()
+len()
+split()
+```
+
+No usar otras librerías.
+
+---
+
+No se debe compartir una lista global modificable entre procesos.
+
+Cada función de procesamiento debe recibir como entrada la ruta de un archivo y devolver los resultados calculados para ese archivo.
+
+---
+
+### Variables para modificar la carga
+
+El programa debe permitir modificar:
+
+```text
+R
+num_procesos
+```
+
+Además, se deben cambiar manualmente la cantidad de archivos en datos/ y el tamaño de los archivos
+
+---
+
+### Resultados que se deben mostrar
+
+El programa debe imprimir una tabla similar a:
+
+```text
+Modo              Procesos      Tiempo(s)      Speedup
+Serial            1             ...            1.00
+Multiprocessing   2             ...            ...
+Multiprocessing   4             ...            ...
+Multiprocessing   8             ...            ...
+```
+
+### Incisos
+
+1. ¿La versión con `multiprocessing` fue siempre más rápida que la versión serial?
+
+2. ¿Qué ocurrió al aumentar de `2` a `4` procesos?
+
+3. ¿Qué ocurrió al aumentar de `4` a `8` procesos?
+
+4. ¿En qué caso el uso de `multiprocessing` puede ser más lento que la versión serial?
+
+5. ¿El problema se comporta más como CPU-bound o I/O-bound? Justifique usando los tiempos obtenidos.
+
+6. ¿Qué ocurre cuando `R` aumenta?
+
+7. ¿Qué ocurre cuando los archivos son pequeños?
+
+8. ¿Por qué no conviene que los procesos compartan una estructura global modificable?
+
+
+## Ejercicio 2: búsqueda exhaustiva controlada de un código numérico
+
+Implementar un programa en Python que busque un código numérico dentro de un rango de candidatos y compare el tiempo de ejecución de una versión **serial** contra una versión usando **`multiprocessing`**.
+
+Este ejercicio debe trabajarse como una búsqueda exhaustiva **controlada y académica**. No se deben usar contraseñas reales, hashes reales ni archivos externos. El código objetivo debe generarse dentro del mismo programa mediante una función artificial.
+
+El código tendrá una longitud fija:
+
+```text
+longitud_codigo = 6
+```
+
+Por ejemplo, el espacio de búsqueda será:
+
+```text
+000000
+000001
+000002
+...
+999999
+```
+
+El programa debe encontrar qué código produce un valor objetivo según una función de verificación artificial.
+
+---
+
+### Función de verificación artificial
+
+Definir una función llamada, por ejemplo:
+
+```text
+calcular_puntaje(codigo, R)
+```
+
+La función debe recibir un código como cadena y calcular un puntaje numérico usando operaciones simples con `ord()`.
+
+El cálculo debe repetirse `R` veces para aumentar la carga de CPU.
+
+Ejemplo conceptual de lo que debe hacer la función:
+
+```text
+Para cada repetición:
+    Para cada carácter del código:
+        actualizar un acumulador usando ord(caracter)
+```
+
+El resultado final debe compararse contra un valor objetivo previamente calculado a partir de un código conocido dentro del programa.
+
+No se debe usar `hashlib` ni ninguna librería criptográfica.
+
+---
+
+### Versión 1: implementación serial
+
+La versión serial debe recorrer todos los candidatos desde el inicio hasta el final del rango.
+
+```text
+000000 → evaluar
+000001 → evaluar
+000002 → evaluar
+...
+```
+
+Cuando encuentre el código correcto, debe detener la búsqueda y reportar:
+
+```text
+código encontrado
+cantidad de candidatos evaluados
+tiempo total
+```
+
+---
+
+### Versión 2: implementación con multiprocessing
+
+La versión con `multiprocessing` debe dividir el rango de búsqueda entre varios procesos.
+
+Por ejemplo, para `4` procesos:
+
+```text
+proceso 1 → candidatos desde 000000 hasta 249999
+proceso 2 → candidatos desde 250000 hasta 499999
+proceso 3 → candidatos desde 500000 hasta 749999
+proceso 4 → candidatos desde 750000 hasta 999999
+```
+
+Cada proceso debe buscar dentro de su propio rango.
+
+Se debe medir el tiempo total usando diferentes cantidades de procesos:
+
+```text
+2 procesos
+4 procesos
+8 procesos
+```
+
+---
+
+### Opciones permitidas explícitamente
+
+Se permite usar únicamente:
+
+```text
+multiprocessing
+time.perf_counter()
+str()
+zfill()
+range()
+ord()
+len()
+```
+
+No usar otras librerías.
+
+---
+
+No se debe buscar ni procesar contraseñas reales.
+
+No se debe recibir un hash externo como entrada.
+
+No se debe leer una lista de contraseñas desde un archivo.
+
+Cada proceso debe recibir un rango de números y devolver si encontró o no el código objetivo.
+
+---
+
+### Variables para modificar la carga
+
+El programa debe permitir modificar:
+
+```text
+longitud_codigo
+R
+num_procesos
+codigo_objetivo
+```
+
+Donde:
+
+```text
+longitud_codigo  → cantidad de dígitos del código
+R                → repeticiones del cálculo artificial
+num_procesos     → cantidad de procesos usados
+codigo_objetivo  → código conocido usado para generar el valor objetivo
+```
+
+---
+
+### Resultados que se deben mostrar
+
+El programa debe imprimir una tabla similar a:
+
+```text
+Modo              Procesos      Tiempo(s)      Speedup      Código encontrado
+Serial            1             ...            1.00         ...
+Multiprocessing   2             ...            ...          ...
+Multiprocessing   4             ...            ...          ...
+Multiprocessing   8             ...            ...          ...
+```
+
+El speedup debe calcularse como:
+
+```text
+speedup = tiempo_serial / tiempo_paralelo
+```
+
+---
+
+### Preguntas para responder
+
+1. ¿La versión con `multiprocessing` fue más rápida que la versión serial?
+
+2. ¿La mejora fue proporcional al número de procesos usados?
+
+3. ¿Qué ocurre si el código objetivo está cerca del inicio del rango?
+
+4. ¿Qué ocurre si el código objetivo está cerca del final del rango?
+
+5. ¿Qué ocurre cuando aumenta `R`?
+
+6. ¿Por qué este problema puede comportarse como CPU-bound?
+
+7. ¿Por qué no sería una buena idea crear un proceso por cada candidato?
+
+8. ¿Qué overhead aparece al dividir el rango entre varios procesos?
+
