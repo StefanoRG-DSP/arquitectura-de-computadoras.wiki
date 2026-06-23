@@ -925,7 +925,7 @@ Ejecutar:
 sudo python3 comparar_polling_bloqueo.py
 ```
 
-## 4.7 Experimento 7: observar interrupciones reales
+## 4.5 Experimento 7: observar interrupciones reales
 
 ### Objetivo
 
@@ -942,13 +942,13 @@ cat /proc/interrupts
 Filtrar controladores frecuentes:
 
 ```bash
-cat /proc/interrupts | grep -i -E "usb|xhci|i8042|nvme|ahci|eth|wifi"
+cat /proc/interrupts | grep -i -E "usb|xhci"
 ```
 
 Observar cambios en vivo:
 
 ```bash
-watch -n 0.5 'cat /proc/interrupts | grep -i -E "usb|xhci|i8042|nvme|ahci|eth|wifi"'
+watch -n 0.5 'cat /proc/interrupts | grep -i -E "usb|xhci"'
 ```
 
 ### Qué verificar
@@ -959,7 +959,6 @@ Observar si aumentan contadores relacionados con:
 
 ```text
 xhci_hcd
-i8042
 usb
 ```
 
@@ -967,184 +966,6 @@ Interpretación:
 
 ```text
 xhci_hcd → controlador USB moderno
-i8042    → controlador clásico para teclado/mouse PS/2
-nvme     → controlador de SSD NVMe
-ahci     → controlador SATA
-```
-
-Advertencia:
-
-```text
-En computadoras modernas, teclado y mouse USB suelen aparecer bajo el controlador USB.
-Por eso puede no aparecer una línea llamada "mouse" o "keyboard".
-```
-
----
-
-## 4.8 Experimento 8: relacionar input con USB
-
-### Objetivo
-
-Verificar si un teclado o mouse está conectado por USB.
-
-### Comandos
-
-Listar dispositivos USB:
-
-```bash
-lsusb
-```
-
-Listar dispositivos de entrada con detalle:
-
-```bash
-cat /proc/bus/input/devices
-```
-
-Filtrar teclado, mouse o USB:
-
-```bash
-cat /proc/bus/input/devices | grep -i -A5 -E "keyboard|mouse|usb"
-```
-
-### Qué verificar
-
-Buscar líneas como:
-
-```text
-Name="USB Optical Mouse"
-Phys=usb-...
-```
-
-Conclusión:
-
-```text
-Un mouse USB puede verse como dispositivo de entrada en /dev/input
-y al mismo tiempo depender del controlador USB.
-```
-
----
-
-## 4.9 Experimento 9: observar endpoints USB reales
-
-### Objetivo
-
-Verificar que un dispositivo USB tiene descriptores reales, incluyendo endpoint y tipo de transferencia.
-
-### Comandos
-
-Primero obtener los identificadores:
-
-```bash
-lsusb
-```
-
-Ejemplo de salida:
-
-```text
-Bus 001 Device 003: ID 046d:c077 Logitech, Inc. Mouse
-```
-
-Consultar con detalle:
-
-```bash
-sudo lsusb -v -d 046d:c077
-```
-
-Cambiar `046d:c077` por el `VID:PID` real.
-
-### Qué verificar
-
-Buscar campos como:
-
-```text
-bInterfaceClass
-bEndpointAddress
-bmAttributes
-```
-
-En un mouse o teclado USB puede aparecer:
-
-```text
-Interrupt
-```
-
-Interpretación:
-
-```text
-"Interrupt endpoint" es un tipo de transferencia USB.
-No significa que el dispositivo interrumpa directamente al CPU.
-```
-
----
-
-## 4.10 Experimento 10: evidencia indirecta de DMA en controladores reales
-
-### Objetivo
-
-Observar que controladores como NVMe, SATA, USB o red tienen capacidad de bus mastering, asociada al uso de DMA en hardware moderno.
-
-### Comandos
-
-Listar dispositivos PCI:
-
-```bash
-lspci
-```
-
-Filtrar controladores relevantes:
-
-```bash
-lspci | grep -i -E "nvme|sata|usb|ethernet|network"
-```
-
-Ver detalle:
-
-```bash
-sudo lspci -vv
-```
-
-Para inspeccionar un controlador específico:
-
-```bash
-lspci | grep -i nvme
-```
-
-Ejemplo:
-
-```text
-03:00.0 Non-Volatile memory controller: ...
-```
-
-Luego:
-
-```bash
-sudo lspci -vv -s 03:00.0
-```
-
-### Qué verificar
-
-Buscar líneas como:
-
-```text
-BusMaster+
-Kernel driver in use
-MSI
-MSI-X
-```
-
-Interpretación:
-
-- `BusMaster+` indica que el dispositivo puede iniciar transacciones en el bus.
-- Esta capacidad se asocia al uso de DMA.
-- `MSI` o `MSI-X` indica mecanismos modernos de interrupción.
-- `Kernel driver in use` muestra qué driver controla el dispositivo.
-
-Conclusión:
-
-```text
-Desde Python no se activa DMA directamente.
-Pero Linux permite inspeccionar controladores reales con capacidades asociadas a DMA.
 ```
 
 # 5. Ejercicios
