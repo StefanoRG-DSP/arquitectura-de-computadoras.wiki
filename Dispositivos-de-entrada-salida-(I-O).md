@@ -775,140 +775,9 @@ Mover el mouse o presionar teclas.
 
 `evtest` debe mostrar eventos equivalentes a los observados con Python.
 
-## 4.4 Experimento 4: polling real desde Python
+## 4.4 Experimento 4
 
 ### Objetivo
-
-Verificar el comportamiento de polling.
-
-### Código
-
-Crear archivo:
-
-```bash
-nano polling_input.py
-```
-
-Código:
-
-```python
-import select
-from evdev import InputDevice, categorize
-
-RUTA = "/dev/input/eventX"  # Cambiar por una ruta real
-
-dev = InputDevice(RUTA)
-
-print(f"Polling sobre: {dev.name}")
-print("Presionar Ctrl + C para terminar.\n")
-
-while True:
-    ready, _, _ = select.select([dev.fd], [], [], 0)
-
-    if ready:
-        for event in dev.read():
-            print(categorize(event))
-```
-
-Ejecutar:
-
-```bash
-sudo python3 polling_input.py
-```
-
-En otra terminal, observar CPU:
-
-```bash
-ps -C python3 -o pid,comm,%cpu,%mem
-```
-
-o:
-
-```bash
-top
-```
-
-### Qué verificar
-
-Sin mover el mouse ni presionar teclas, el programa puede consumir CPU porque consulta continuamente.
-
-Conclusión:
-
-```text
-El polling se verifica observando el código y el consumo de CPU.
-```
-
----
-
-## 4.5 Experimento 5: espera bloqueante real
-
-### Objetivo
-
-Comparar polling con una lectura que espera eventos.
-
-### Código
-
-Crear archivo:
-
-```bash
-nano bloqueo_input.py
-```
-
-Código:
-
-```python
-from evdev import InputDevice, categorize
-
-RUTA = "/dev/input/eventX"  # Cambiar por una ruta real
-
-dev = InputDevice(RUTA)
-
-print(f"Espera bloqueante sobre: {dev.name}")
-print("Presionar Ctrl + C para terminar.\n")
-
-for event in dev.read_loop():
-    print(categorize(event))
-```
-
-Ejecutar:
-
-```bash
-sudo python3 bloqueo_input.py
-```
-
-En otra terminal:
-
-```bash
-ps -C python3 -o pid,comm,%cpu,%mem
-```
-
-### Qué verificar
-
-Si no se generan eventos, el uso de CPU debe ser bajo.
-
-Conclusión:
-
-```text
-La espera bloqueante se verifica con bajo uso de CPU mientras no llegan eventos.
-```
-
----
-
-## 4.6 Experimento 6: medir CPU en polling y espera bloqueante
-
-### Objetivo
-
-Medir tiempo real y tiempo de CPU usado por distintas formas de espera.
-
-### Código
-
-Crear archivo:
-
-```bash
-nano comparar_polling_bloqueo.py
-```
-
-Código:
 
 ```python
 import time
@@ -977,7 +846,7 @@ print(f"Tiempo real    : {fin_real - inicio_real:.4f} s")
 print(f"Tiempo CPU     : {fin_cpu - inicio_cpu:.4f} s\n")
 
 
-print("Prueba 3: espera bloqueante con timeout")
+print("Prueba: espera bloqueante con timeout")
 
 inicio_real = time.perf_counter()
 inicio_cpu = time.process_time()
