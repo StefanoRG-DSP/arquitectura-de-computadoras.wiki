@@ -550,17 +550,12 @@ T_total = 0.05 ms + 7.81 ms + 0.02 ms
 ```text
 T_total ≈ 7.88 ms
 ```
-
----
-
-### 3. Comparación
-
 | Método | Tiempo aproximado | CPU ocupada |
 |---|---:|---:|
 | Copia usando CPU | 89.5 ms | Alta |
 | DMA por bloques | 7.88 ms | Baja |
 
-## 2.6 Ejemplo resuelto 6: robo de ciclo
+## 2.6 Ejemplo
 
 Una transferencia DMA mueve 4 MiB. El bus transfiere palabras de 4 bytes. Cada palabra transferida roba 1 ciclo de bus. Cada ciclo de bus dura 5 ns.
 
