@@ -658,21 +658,9 @@ sudo lspci -vv
 
 ---
 
-# 4. Experimentos reales y verificables
+# 4. Experimentos 
 
 ## 4.1 Experimento 1: listar dispositivos reales de entrada
-
-### Objetivo
-
-Identificar qué dispositivos de entrada reconoce Linux.
-
-### Código
-
-Crear archivo:
-
-```bash
-nano listar_input.py
-```
 
 Código:
 
@@ -709,30 +697,12 @@ sudo python3 listar_input.py
 
 Identificar cuál ruta corresponde al teclado, mouse o touchpad.
 
-Ejemplo:
-
-```text
-/dev/input/event3
-/dev/input/event5
-```
-
----
 
 ## 4.2 Experimento 2: leer eventos reales de teclado o mouse
 
 ### Objetivo
 
 Comprobar que el teclado y el mouse generan eventos reales.
-
-### Código
-
-Crear archivo:
-
-```bash
-nano leer_eventos.py
-```
-
-Código:
 
 ```python
 from evdev import InputDevice, categorize, ecodes
@@ -773,16 +743,6 @@ Ejecutar:
 sudo python3 leer_eventos.py
 ```
 
-### Qué verificar
-
-Probar:
-
-- presionar teclas;
-- soltar teclas;
-- mover el mouse;
-- hacer clic;
-- mover la rueda.
-
 Observar eventos como:
 
 ```text
@@ -814,15 +774,6 @@ Seleccionar el mismo dispositivo usado en Python.
 Mover el mouse o presionar teclas.
 
 `evtest` debe mostrar eventos equivalentes a los observados con Python.
-
-Conclusión:
-
-```text
-Los eventos existen a nivel del sistema operativo.
-Python solo los lee.
-```
-
----
 
 ## 4.4 Experimento 4: polling real desde Python
 
