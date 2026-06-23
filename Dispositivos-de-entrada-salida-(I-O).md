@@ -775,96 +775,148 @@ Mover el mouse o presionar teclas.
 
 `evtest` debe mostrar eventos equivalentes a los observados con Python.
 
-## 4.4 Experimento 4
+## 4.4 Experimento 4: Comparación
 
-### Objetivo
 
 ```python
 import time
 import select
 from evdev import InputDevice
 
-RUTA = "/dev/input/eventX"  # Cambiar por una ruta real
-DURACION = 5.0
-
-dev = InputDevice(RUTA)
-
-print(f"Dispositivo: {dev.name}")
-print(f"Duración por prueba: {DURACION} s\n")
+RUTA = "/dev/input/eventX"  # Cambiar según el dispositivo
+DURACION = 5.0              # Duración de cada prueba en segundos
 
 
-print("Prueba 1: polling sin pausa")
+def limpiar_eventos(dev):
+    """
+    Vaciar eventos pendientes antes de iniciar una prueba.
+    Esto evita contar eventos acumulados de una prueba anterior.
+    """
+    while True:
+        ready, _, _ = select.select([dev.fd], [], [], 0)
 
-inicio_real = time.perf_counter()
-inicio_cpu = time.process_time()
+        if not ready:
+            break
 
-vueltas = 0
-eventos = 0
-
-while time.perf_counter() - inicio_real < DURACION:
-    ready, _, _ = select.select([dev.fd], [], [], 0)
-
-    if ready:
-        for _ in dev.read():
-            eventos += 1
-
-    vueltas += 1
-
-fin_real = time.perf_counter()
-fin_cpu = time.process_time()
-
-print(f"Vueltas        : {vueltas}")
-print(f"Eventos        : {eventos}")
-print(f"Tiempo real    : {fin_real - inicio_real:.4f} s")
-print(f"Tiempo CPU     : {fin_cpu - inicio_cpu:.4f} s\n")
+        try:
+            for _ in dev.read():
+                pass
+        except BlockingIOError:
+            break
 
 
-print("Prueba 2: polling con pausa de 10 ms")
+def prueba_polling_sin_pausa(dev):
+    print("Prueba 1: polling sin pausa")
 
-inicio_real = time.perf_counter()
-inicio_cpu = time.process_time()
+    limpiar_eventos(dev)
 
-vueltas = 0
-eventos = 0
+    inicio_real = time.perf_counter()
+    inicio_cpu = time.process_time()
 
-while time.perf_counter() - inicio_real < DURACION:
-    ready, _, _ = select.select([dev.fd], [], [], 0)
+    vueltas = 0
+    eventos = 0
 
-    if ready:
-        for _ in dev.read():
-            eventos += 1
+    while time.perf_counter() - inicio_real < DURACION:
+        ready, _, _ = select.select([dev.fd], [], [], 0)
 
-    vueltas += 1
-    time.sleep(0.01)
+        if ready:
+            try:
+                for _ in dev.read():
+                    eventos += 1
+            except BlockingIOError:
+                pass
 
-fin_real = time.perf_counter()
-fin_cpu = time.process_time()
+        vueltas += 1
 
-print(f"Vueltas        : {vueltas}")
-print(f"Eventos        : {eventos}")
-print(f"Tiempo real    : {fin_real - inicio_real:.4f} s")
-print(f"Tiempo CPU     : {fin_cpu - inicio_cpu:.4f} s\n")
+    fin_real = time.perf_counter()
+    fin_cpu = time.process_time()
+
+    print(f"Vueltas        : {vueltas}")
+    print(f"Eventos        : {eventos}")
+    print(f"Tiempo real    : {fin_real - inicio_real:.4f} s")
+    print(f"Tiempo CPU     : {fin_cpu - inicio_cpu:.4f} s\n")
 
 
-print("Prueba: espera bloqueante con timeout")
+def prueba_polling_con_pausa(dev):
+    print("Prueba 2: polling con pausa de 10 ms")
 
-inicio_real = time.perf_counter()
-inicio_cpu = time.process_time()
+    limpiar_eventos(dev)
 
-ready, _, _ = select.select([dev.fd], [], [], DURACION)
+    inicio_real = time.perf_counter()
+    inicio_cpu = time.process_time()
 
-eventos = 0
+    vueltas = 0
+    eventos = 0
 
-if ready:
-    for _ in dev.read():
-        eventos += 1
+    while time.perf_counter() - inicio_real < DURACION:
+        ready, _, _ = select.select([dev.fd], [], [], 0)
 
-fin_real = time.perf_counter()
-fin_cpu = time.process_time()
+        if ready:
+            try:
+                for _ in dev.read():
+                    eventos += 1
+            except BlockingIOError:
+                pass
 
-print(f"Eventos        : {eventos}")
-print(f"Tiempo real    : {fin_real - inicio_real:.4f} s")
-print(f"Tiempo CPU     : {fin_cpu - inicio_cpu:.4f} s")
+        vueltas += 1
+        time.sleep(0.01)
+
+    fin_real = time.perf_counter()
+    fin_cpu = time.process_time()
+
+    print(f"Vueltas        : {vueltas}")
+    print(f"Eventos        : {eventos}")
+    print(f"Tiempo real    : {fin_real - inicio_real:.4f} s")
+    print(f"Tiempo CPU     : {fin_cpu - inicio_cpu:.4f} s\n")
+
+
+def prueba_espera_bloqueante(dev):
+    print("Prueba 3: espera bloqueante durante 5 s")
+
+    limpiar_eventos(dev)
+
+    inicio_real = time.perf_counter()
+    inicio_cpu = time.process_time()
+
+    eventos = 0
+
+    while time.perf_counter() - inicio_real < DURACION:
+        tiempo_transcurrido = time.perf_counter() - inicio_real
+        tiempo_restante = DURACION - tiempo_transcurrido
+
+        if tiempo_restante <= 0:
+            break
+
+        ready, _, _ = select.select([dev.fd], [], [], tiempo_restante)
+
+        if ready:
+            try:
+                for _ in dev.read():
+                    eventos += 1
+            except BlockingIOError:
+                pass
+
+    fin_real = time.perf_counter()
+    fin_cpu = time.process_time()
+
+    print(f"Eventos        : {eventos}")
+    print(f"Tiempo real    : {fin_real - inicio_real:.4f} s")
+    print(f"Tiempo CPU     : {fin_cpu - inicio_cpu:.4f} s\n")
+
+
+ 
+
+if __name__ == "__main__":
+    dev = InputDevice(RUTA)
+
+    print(f"Dispositivo: {dev.name}")
+    print(f"Ruta       : {RUTA}")
+    print(f"Duración por prueba: {DURACION} s\n")
+
+    prueba_polling_sin_pausa(dev)
+    prueba_polling_con_pausa(dev)
+    prueba_espera_bloqueante(dev)
+
 ```
 
 Ejecutar:
@@ -872,20 +924,6 @@ Ejecutar:
 ```bash
 sudo python3 comparar_polling_bloqueo.py
 ```
-
-### Qué verificar
-
-Comparar `Tiempo CPU` entre las tres pruebas.
-
-Resultado esperado:
-
-```text
-polling sin pausa      → mayor CPU
-polling con pausa      → menor CPU
-espera bloqueante      → menor CPU mientras no haya eventos
-```
-
----
 
 ## 4.7 Experimento 7: observar interrupciones reales
 
