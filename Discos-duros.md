@@ -149,20 +149,12 @@ Antes de ejecutar, cerrar programas pesados y evitar usar carpetas sincronizadas
 
 Usar una carpeta local.
 
-En Linux o Raspberry Pi, usar una carpeta como:
+Usar una carpeta como:
 
 ```bash
 mkdir -p pruebas_disco
 cd pruebas_disco
 ```
-
-En Windows, usar una carpeta local, por ejemplo:
-
-```text
-C:\pruebas_disco
-```
-
----
 
 ## 8. Experimento base: escritura secuencial
 
@@ -197,15 +189,6 @@ print(f"Tiempo         : {tiempo:.4f} s")
 print(f"Velocidad      : {velocidad:.2f} MB/s")
 ```
 
-Qué observar:
-
-```text
-Si el tiempo es pequeño, repetir con un tamaño mayor.
-Si se ejecuta varias veces, puede haber diferencias por caché, temperatura o carga del sistema.
-```
-
----
-
 ## 9. Cambiar el tamaño del bloque
 
 Ahora se evalúa si conviene escribir en bloques pequeños o grandes.
@@ -238,16 +221,6 @@ for bloque_kb in BLOQUES_KB:
 
     print(f"Bloque: {bloque_kb:5d} KiB | Tiempo: {tiempo:8.4f} s | Velocidad: {velocidad:8.2f} MB/s")
 ```
-
-Qué debería pasar:
-
-```text
-Con bloques muy pequeños, suele haber más sobrecarga.
-Con bloques medianos o grandes, la escritura suele mejorar.
-Después de cierto punto, aumentar el bloque ya no mejora mucho.
-```
-
----
 
 ## 10. Lectura secuencial
 
@@ -301,15 +274,6 @@ print(f"Tamaño leído : {mb_leidos:.0f} MB")
 print(f"Tiempo       : {tiempo:.4f} s")
 print(f"Velocidad    : {velocidad:.2f} MB/s")
 ```
-
-Cuidado:
-
-```text
-Si se ejecuta varias veces, la segunda lectura puede salir más rápida por caché del sistema operativo.
-Eso no necesariamente significa que el disco físico sea más rápido.
-```
-
----
 
 ## 11. Un archivo grande vs muchos archivos pequeños
 
@@ -368,16 +332,6 @@ print(f"Tiempo           : {fin - inicio:.4f} s")
 print(f"Velocidad        : {total_mb / (fin - inicio):.2f} MB/s")
 ```
 
-Qué observar:
-
-```text
-Aunque el total sea parecido, muchos archivos pequeños suelen ser más lentos.
-Hay sobrecarga por abrir, crear, cerrar y sincronizar cada archivo.
-También interviene el sistema de archivos.
-```
-
----
-
 ## 12. Lectura aleatoria dentro de un archivo
 
 Este experimento lee partes pequeñas de un archivo grande saltando posiciones.
@@ -424,15 +378,11 @@ print(f"Tiempo              : {tiempo:.4f} s")
 print(f"Velocidad efectiva  : {mb_leidos / tiempo:.2f} MB/s")
 ```
 
-Qué observar:
-
 ```text
 La velocidad efectiva puede ser mucho menor que en lectura secuencial.
-Esto es normal porque se hacen muchos saltos.
-En SSD el efecto puede ser menor que en HDD.
+Esto es normal porque se hacen muchos saltos. En SSD el efecto puede ser menor que en HDD.
 ```
 
----
 
 ## 13. Medición repetida
 
@@ -473,44 +423,8 @@ print(f"Mínimo   : {min(resultados):.2f} MB/s")
 print(f"Máximo   : {max(resultados):.2f} MB/s")
 ```
 
-Qué observar:
-
 ```text
 Si hay mucha diferencia entre intentos, el sistema no estaba en condiciones estables.
 También puede influir la caché, antivirus, indexación, temperatura o procesos en segundo plano.
 ```
-
----
-
-## 14. Limpieza de archivos de prueba
-
-En Linux:
-
-```bash
-rm -f *.bin
-rm -rf muchos_archivos
-```
-
-
-## 15. Mini ejercicios
-
-### Ejercicio 1
-
-Modificar el tamaño total escrito usando 128 MB, 512 MB y 1024 MB. Comparar las velocidades obtenidas.
-
-### Ejercicio 2
-
-Cambiar el tamaño del bloque de escritura y determinar desde qué tamaño ya no se observa una mejora clara.
-
-### Ejercicio 3
-
-Comparar lectura secuencial y lectura aleatoria usando el mismo archivo.
-
-### Ejercicio 4
-
-Ejecutar el experimento de muchos archivos pequeños con `fsync()` y luego sin `fsync()`. Explicar la diferencia.
-
-### Ejercicio 5
-
-Identificar si el programa está limitado por CPU, memoria o disco. Justificar usando los tiempos medidos.
 
