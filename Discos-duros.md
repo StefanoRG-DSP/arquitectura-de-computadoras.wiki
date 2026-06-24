@@ -1,4 +1,4 @@
-# Wiki: discos, SSD y medición de lectura/escritura desde Python
+# Lectura/escritura de discos
 
 ## 1. Por qué importa el disco
 
