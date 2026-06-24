@@ -415,18 +415,18 @@ Si se deben manejar cientos o miles de conexiones de red concurrentes, `asyncio`
 
 Crear miles de threads puede consumir mucha memoria y aumentar el costo de planificación. Con `asyncio`, muchas tareas pueden compartir un solo event loop.
 
-## Problema: procesamiento de eventos esporádicos
+## Problema: muchas consultas con latencia
 
-Se desea simular un sistema con varios dispositivos conectados a una computadora. Cada dispositivo puede generar lecturas en ciertos instantes, pero la mayoría del tiempo no produce datos. 
+Se desea consultar 1000 dispositivos remotos. Cada consulta tarda 20 ms en responder. Una vez recibida la respuesta, se realiza un procesamiento pequeño sobre el dato recibido.
 
-Implementar cuatro versiones del sistema:
+Implementar cuatro versiones:
 
-1. Una versión secuencial con polling.
-2. Una versión usando `threading` con polling.
-3. Una versión usando `multiprocessing` con polling.
-4. Una versión usando `asyncIO` orientada a eventos.
+1. Secuencial.
+2. Con `threading`.
+3. Con `multiprocessing`.
+4. Con `asyncIO`.
 
-En las tres primeras versiones, cada dispositivo debe revisar todos los instantes posibles para detectar si existe una lectura disponible. En la versión con `asyncIO`, cada dispositivo debe procesar directamente sus lecturas reales, evitando revisar instantes vacíos.
+Todas las versiones deben realizar la misma cantidad de consultas y producir el mismo resultado final.
 
 ## 10. Regla práctica
 
