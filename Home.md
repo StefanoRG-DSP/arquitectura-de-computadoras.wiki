@@ -4,7 +4,7 @@ Bienvenidos al curso de Arquitectura de Computadoras. El material desarrollado e
 
 # Cómo iniciar en el curso
 
-El curso inicia con un manejo básico en sistemas basados en el kernel de Linux. Usualmente, trabajamos con Ubuntu o Linux Mint en sus versiones más recientes. En las computadoras que no tienen un sistema operativo basado en Linux, se recomienda usar WSL que es el subsistema de Linux nativo cuando ya se encuentra instalado Windows 10/11. Los comandos básicos para utilizar el terminal se encuentran en el siguiente (Introducci%C3%B3n-al-entorno-de-Linux-(Ubuntu))[link]
+El curso inicia con un manejo básico en sistemas basados en el kernel de Linux. Usualmente, trabajamos con Ubuntu o Linux Mint en sus versiones más recientes. En las computadoras que no tienen un sistema operativo basado en Linux, se recomienda usar WSL que es el subsistema de Linux nativo cuando ya se encuentra instalado Windows 10/11. Los comandos básicos para utilizar el terminal se encuentran en el siguiente [link] (Introducci%C3%B3n-al-entorno-de-Linux-(Ubuntu))
 
 ## Material adicional sobre Python
 La lectura de los siguientes cuadernos servirán como material auxiliar para aprender a medir tiempos de ejecución de las funciones implementadas en los laboratorios del curso:
