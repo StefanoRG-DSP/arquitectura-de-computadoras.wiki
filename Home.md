@@ -6,6 +6,15 @@ Bienvenidos al curso de Arquitectura de Computadoras. El material desarrollado e
 
 El curso inicia con un manejo básico en sistemas basados en el kernel de Linux. Usualmente, trabajamos con Ubuntu o Linux Mint en sus versiones más recientes. En las computadoras que no tienen un sistema operativo basado en Linux, se recomienda usar WSL que es el subsistema de Linux nativo cuando ya se encuentra instalado Windows 10/11. Los comandos básicos para utilizar el terminal se encuentran en el siguiente [link](Introducci%C3%B3n-al-entorno-de-Linux-(Ubuntu))
 
+# ¿Y si no sé C/C++?
+
+No hay problema. El curso no busca codificar algoritmos extremadamente complejos, sino entender la arquitectura de computadoras desde el punto de vista del programador. Por tanto, lo más importante de ello es tener en claro cuál es la sintaxis y la forma de compilar/ejecutar un programa asumiendo que ya se tienen asimilados cursos de programación de alto nivel. Para revisar la sintaxis de C++, se puede revisar en el siguiente (link)[https://www.learncpp.com/]
+
+# ¿Y si no sé Python?
+
+https://docs.python.org/es/3.12/tutorial/index.html
+
+
 ## Material adicional sobre Python
 La lectura de los siguientes cuadernos servirán como material auxiliar para aprender a medir tiempos de ejecución de las funciones implementadas en los laboratorios del curso:
 
