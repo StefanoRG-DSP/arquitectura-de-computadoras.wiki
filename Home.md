@@ -12,7 +12,7 @@ No hay problema. El curso no busca codificar algoritmos extremadamente complejos
 
 # ¿Y si no sé Python?
 
-Tampoco hay problema. Python es un lenguaje multiparadigma y, para los fines del curso, se utilizará principalmente de forma procedural y para realizar cálculos, procesar resultados y generar visualizaciones. No se requiere un dominio previo del lenguaje, pero sí es conveniente familiarizarse con su sintaxis básica. Para una revisión de la sintaxis, se puede consultar el [[tutorial oficial de Python](https://docs.python.org/es/3.12/tutorial/index.html)](https://docs.python.org/es/3.12/tutorial/index.html). Los conceptos adicionales se verán de forma progresiva.
+Tampoco hay problema. Python es un lenguaje multiparadigma y, para los fines del curso, se utilizará principalmente de forma procedural y para realizar cálculos, procesar resultados y generar visualizaciones. No se requiere un dominio previo del lenguaje, pero sí es conveniente familiarizarse con su sintaxis básica. Para una revisión de la sintaxis, se puede consultar el [tutorial oficial de Python](https://docs.python.org/es/3.12/tutorial/index.html). Los conceptos adicionales se verán de forma progresiva.
 
 
 ## Material adicional sobre Python
