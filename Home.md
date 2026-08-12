@@ -4,7 +4,7 @@ Bienvenidos al curso de Arquitectura de Computadoras. El material desarrollado e
 
 # Cómo iniciar en el curso
 
-El curso inicia con un manejo básico en sistemas basados en el kernel de Linux. Usualmente, trabajamos con Ubuntu o Linux Mint en sus versiones más recientes. En las computadoras que no tienen un sistema operativo basado en Linux, se recomienda usar WSL que es el subsistema de Linux nativo cuando ya se encuentra instalado Windows 10/11. Los comandos básicos para utilizar el terminal se encuentran en el siguiente [link](Introducci%C3%B3n-al-entorno-de-Linux-(Ubuntu))
+El curso inicia con un manejo básico en sistemas basados en el kernel de Linux. Usualmente, trabajamos con Ubuntu o Linux Mint en sus versiones más recientes. En las computadoras que no tienen un sistema operativo basado en Linux, se recomienda usar WSL que es el subsistema de Linux nativo cuando ya se encuentra instalado Windows 10/11. Los comandos básicos para utilizar el terminal se encuentran en el siguiente [link](Introducci%C3%B3n-al-entorno-de-Linux-(Ubuntu)).
 
 # ¿Y si no sé C/C++?
 
@@ -12,7 +12,7 @@ No hay problema. El curso no busca codificar algoritmos extremadamente complejos
 
 # ¿Y si no sé Python?
 
-https://docs.python.org/es/3.12/tutorial/index.html
+Tampoco hay problema. Python es un lenguaje multiparadigma y, para los fines del curso, se utilizará principalmente de forma procedural y para realizar cálculos, procesar resultados y generar visualizaciones. No se requiere un dominio previo del lenguaje, pero sí es conveniente familiarizarse con su sintaxis básica. Para una revisión de la sintaxis, se puede consultar el [[tutorial oficial de Python](https://docs.python.org/es/3.12/tutorial/index.html)](https://docs.python.org/es/3.12/tutorial/index.html). Los conceptos adicionales se verán de forma progresiva.
 
 
 ## Material adicional sobre Python
