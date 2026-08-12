@@ -2,21 +2,9 @@
 
 Bienvenidos al curso de Arquitectura de Computadoras. El material desarrollado en esta Wiki incluye todos los conceptos teóricos del curso y debe estudiarse previo a las sesiones de laboratorio programadas en el semestre académico. Se recomienda revisar constantemente el contenido ya que las páginas presentadas se encuentran en constante revisión, actualización y mejora. Es importante recalcar que esta Wiki contiene temas adicionales a los que probablemente se encuentren en el sílabo. Por ello, es fundamental que los estudiantes estén en permanente comunicación y atención a la explicación del profesor sobre los temas a desarrollar en clase y/o evaluaciones.
 
+# Cómo iniciar en el curso
 
-# Temario
-
-| Título | Enlace |
-|--------|--------|
-| Medidas de rendimiento| [Link](Medidas-de-rendimiento)|
-| Benchmarking| [Link](Benchmarking)
-| Lenguaje ensamblador  | [Link](Lenguaje-ensamblador)|
-| Depuración de Programas| [Link](Depuración-de-programas)
-| Operaciones en punto flotante | [Link](Punto-Flotante) |
-| Calling conventions           | [Link](Convenciones-de-llamadas-a-función-en-64-bits) |
-| Inspección de objetos binarios y análisis de funciones| [Link](Inspección-de-objetos-binarios-y-análisis-de-código-en-lenguaje-ensamblador-x86)
-| SIMD                          | [Link](SIMD-(Single-Instruction-Multiple-Data))             |
-| Jerarquía de Memoria (Memoria Caché)| [Link](Jerarquía--de-Memoria-(Memoria-Caché))                                             
-| Memoria Virtual|[Link](Memoria-Virtual)
+El curso inicia con un manejo básico en sistemas basados en el kernel de Linux. Usualmente, trabajamos con Ubuntu o Linux Mint en sus versiones más recientes. En las computadoras que no tienen un sistema operativo basado en Linux, se recomienda usar WSL que es el subsistema de Linux nativo cuando ya se encuentra instalado Windows 10/11. Los comandos básicos para utilizar el terminal se encuentran en el siguiente link[https://github.com/Stefano1511/arquitectura-de-computadoras/wiki/Introducci%C3%B3n-al-entorno-de-Linux-(Ubuntu)]
 
 ## Material adicional sobre Python
 La lectura de los siguientes cuadernos servirán como material auxiliar para aprender a medir tiempos de ejecución de las funciones implementadas en los laboratorios del curso:
