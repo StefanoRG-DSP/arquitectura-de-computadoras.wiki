@@ -8,7 +8,7 @@ El curso inicia con un manejo básico en sistemas basados en el kernel de Linux.
 
 # ¿Y si no sé C/C++?
 
-No hay problema. El curso no busca codificar algoritmos extremadamente complejos, sino entender la arquitectura de computadoras desde el punto de vista del programador. Por tanto, lo más importante de ello es tener en claro cuál es la sintaxis y la forma de compilar/ejecutar un programa asumiendo que ya se tienen asimilados cursos de programación de alto nivel. Para revisar la sintaxis de C++, se puede revisar en el siguiente [link](https://www.learncpp.com/)
+No hay problema. El curso no busca codificar algoritmos extremadamente complejos, sino entender la arquitectura de computadoras desde el punto de vista del programador. Por tanto, lo más importante de ello es tener en claro cuál es la sintaxis y la forma de compilar/ejecutar un programa asumiendo que ya se tienen asimilados cursos de programación de alto nivel. Para revisar la sintaxis de C++, se puede revisar en el siguiente [link](https://www.learncpp.com/).
 
 # ¿Y si no sé Python?
 
