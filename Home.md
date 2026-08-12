@@ -28,11 +28,6 @@ Si por algún motivo esos enlaces no funcionan, pruebe con estos:
 * [nbviewer-factorial-ctypes-timing](https://nbviewer.org/github/stefano-sosac/iee240-learning-material/blob/master/ctypes_timing/factorial.ipynb)
 * [nbviewer-e-a-la-x-ctypes-timing](https://nbviewer.org/github/stefano-sosac/iee240-learning-material/blob/master/ctypes_timing/e%5Ex.ipynb)
 
-Cualquier comentario respecto al material presentado, enviar correo a:
-* Gabriel Jiménez Garay (alexandro.jimenezg@pucp.edu.pe)
-* Stefano Romero Gutierrez (sromerog@pucp.pe)
-* Stefano Sosa Cordova (stefano.sosac@pucp.edu.pe)
-* Gabriel Omar Durán Ruiz (gabriel.duran@pucp.edu.pe)
 
 # Material de estudio recomendado
 
@@ -41,12 +36,10 @@ Cualquier comentario respecto al material presentado, enviar correo a:
 * Null, L. *Essentials of Computer Organization and Architecture.*
 * William, S. *Computer organization and architecture: designing for performance.*
 
-Un inconveniente de este último enlace es que tarda un poco más en actualizarse. Si también tuviera este inconveniente, lo recomendable es descargar el cuaderno y ejecutarlo desde `Google Colab`.
-
-# Políticas antiplagio
-> Presentar las ideas de otra persona como propias, ya sea textualmente o reformuladas con sus propias palabras, es una **falta académica grave con graves consecuencias**. Familiarícese con la discusión sobre plagio en las políticas de nuestro campus.
-
-* [Cómo encontrar y utilizar información: recursos y tips](https://guiastematicas.biblioteca.pucp.edu.pe/formacion/plagio)
-* [¿Por qué y cómo debemos combatir el plagio?](https://www.pucp.edu.pe/documento/por-que-y-como-debemos-combatir-el-plagio/)
+Cualquier comentario respecto al material presentado, enviar correo a:
+* Gabriel Jiménez Garay (alexandro.jimenezg@pucp.edu.pe)
+* Stefano Romero Gutierrez (sromerog@pucp.pe)
+* Stefano Sosa Cordova (stefano.sosac@pucp.edu.pe)
+* Gabriel Omar Durán Ruiz (gabriel.duran@pucp.edu.pe)
 
 
