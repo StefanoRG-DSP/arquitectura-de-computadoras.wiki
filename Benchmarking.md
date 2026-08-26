@@ -144,7 +144,7 @@ Dado un entero positivo \( n \), calcular:
 <img width="263" height="104" alt="image" src="https://github.com/user-attachments/assets/7b07b30f-a352-48c4-b2a9-5a9e3cdeb534" />
 
 1. Implementar un programa en Python que calcule la fórmula expresada
-2. Implementar una función en C/C++ utilizando como tipo de dato enteros de 8 bytes sin signos. Esta función deberá ser llamada desde Python.
+2. Implementar una función en C/C++ utilizando como tipo de dato enteros de 8 bytes sin signos. 
 3. Evaluar el rendimiento de ambas funciones ejecutando 50 iteraciones y un N = 1e9. Generar un gráfico en donde se visibilice si se preserva el tiempo de ejecución. 
 4. Evaluar un caso en donde se produzca overflow. Demostrar el resultado y el tiempo de ejecución en cada función.
 
@@ -157,7 +157,7 @@ Dada la siguiente integral:
 
 Evaluar su exactitud haciendo uso de la regla del trapecio para n particiones. Para ello, se le pide:
 1. Implementar un programa en Python que calcule el valor con n particiones 
-2. Implementar una función en C/C++ que calcule el valor con n particiones. Esta función deberá ser llamada desde Python.
+2. Implementar una función en C/C++ que calcule el valor con n particiones. 
 3. Evaluar la resolución de cada función utilizando como referencia el valor de pi de la librería math
 4. Evaluar los tiempos de ejecución para diferentes N utilizando 15 iteraciones. Considerar también si la precisión cambia al aumentar el N.
 
@@ -176,7 +176,7 @@ Dado un arreglo de caracteres, implementar el algoritmo **Run-Length Encoding**:
 ```
 
 1. Implementar un programa en Python que genere el arreglo de salida.
-2. Implementar una función en C/C++ que genere el arreglo de salida. Esta función deberá ser llamada desde Python.
+2. Implementar una función en C/C++ que genere el arreglo de salida. 
 3. Evaluar el rendimiento temporal del algoritmo a través de arreglos de diferentes tamaños. 
 
 # Ejercicio 5:
@@ -202,6 +202,6 @@ ya que:
 
 1. Implementar un programa en Python que genere el arreglo de salida.
 
-2. Implementar una función en C/C++ que genere el arreglo de salida. Esta función deberá ser llamada desde Python.
+2. Implementar una función en C/C++ que genere el arreglo de salida.
 
 3. Evaluar el rendimiento temporal del algoritmo a través de arreglos de diferentes tamaños.
