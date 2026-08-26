@@ -161,7 +161,7 @@ Evaluar su exactitud haciendo uso de la regla del trapecio para n particiones. P
 3. Evaluar la resolución de cada función utilizando como referencia el valor de pi de la librería math
 4. Evaluar los tiempos de ejecución para diferentes N utilizando 15 iteraciones. Considerar también si la precisión cambia al aumentar el N.
 
-# 🔹 Ejercicio 4: 
+# Ejercicio 4: 
 
 Dado un arreglo de caracteres, implementar el algoritmo **Run-Length Encoding**:
 
@@ -179,7 +179,7 @@ Dado un arreglo de caracteres, implementar el algoritmo **Run-Length Encoding**:
 2. Implementar una función en C/C++ que genere el arreglo de salida. Esta función deberá ser llamada desde Python.
 3. Evaluar el rendimiento temporal del algoritmo a través de arreglos de diferentes tamaños. 
 
-# Ejercicio 4:
+# Ejercicio 5:
 
 Dado un arreglo de números flotantes de tamaño n y una ventana de tamaño k, generar un arreglo de salida que contenga el promedio móvil de los elementos.
 
