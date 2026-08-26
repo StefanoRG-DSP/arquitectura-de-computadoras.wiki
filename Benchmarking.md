@@ -22,29 +22,41 @@ Siendo $n$, $r_i$ y $R$ el número de benchmarks, el ratio de cada benchmark y e
 
 ## Ejemplo
 
-Se requiere hacer la adquisición de un nuevo sistema de cómputo. Para ello, se han medido los tiempos de ejecución de los benchmark test_cache, image_visualization y storage_latency en el sistema que se desea reemplazar. Entre las opciones de adquisición se cuenta con las computadoras A y B en las cuales también se han medido los tiempos de ejecución de los benchmarks codificados. Los resultados se adjuntan en la siguiente Tabla:
+Se requiere hacer la adquisición de un nuevo sistema de cómputo. Para ello, se han medido los tiempos de ejecución de los benchmarks `test_cache`, `image_visualization` y `storage_latency` en el sistema que se desea reemplazar. Entre las opciones de adquisición se cuenta con las computadoras A y B, en las cuales también se han medido los tiempos de ejecución de los benchmarks. Los resultados se muestran en la siguiente tabla:
 
-| Benchmark           | Tiempo de Referencia (us) | Tiempo PC A (us) | Tiempo PC B (us) |
-| ------------------- | :-----------------------: | :--------------: | :--------------: |
-| test_cache          |           7.02            |       4.12       |       5.97       |
-| image_visualization |           6.62            |       3.72       |       2.70       |
-| storage_latency     |           4.72            |       3.91       |       1.81       |
+| Benchmark           | Tiempo de referencia (μs) | Tiempo PC A (μs) | Tiempo PC B (μs) |
+| ------------------- | :------------------------: | :--------------: | :--------------: |
+| test_cache          |            7.02            |       4.12       |       5.97       |
+| image_visualization |            6.62            |       3.72       |       2.70       |
+| storage_latency     |            4.72            |       3.91       |       1.81       |
 
 Se pide evaluar qué computadora sería la más conveniente para reemplazar al sistema actual.
 
 ### Solución
-Primero se evaluará el ratio de cada benchmark:
 
-| Benchmark           | Ratio A ($r_{i}$) | Ratio B ($r_{i}$) |
-| ------------------- | :---------------: | :---------------: |
-| test_cache          |       1.70        |       1.17        |
-| image_visualization |       1.77        |       2.45        |
-| storage_latency     |       1.20        |       8.54        |
+Primero, se calcula el ratio de rendimiento para cada benchmark:
 
+$$
+r_i = \frac{T_{\text{referencia},i}}{T_{\text{PC},i}}
+$$
 
-Aplicando la fórmula para hallar el ratio general:
-$$(1.70 \times 1.77 \times 1.20)^{\frac{1}{3}} = 1.53$$
-$$(1.17 \times 2.45 \times 1.23)^{\frac{1}{3}} = 2.90$$
+| Benchmark           | Ratio PC A ($r_i$) | Ratio PC B ($r_i$) |
+| ------------------- | :----------------: | :----------------: |
+| test_cache          |        1.70        |        1.18        |
+| image_visualization |        1.78        |        2.45        |
+| storage_latency     |        1.21        |        2.61        |
+
+Aplicando la media geométrica para hallar el ratio general de cada computadora:
+
+$$
+R_A = (1.70 \times 1.78 \times 1.21)^{\frac{1}{3}} = 1.54
+$$
+
+$$
+R_B = (1.18 \times 2.45 \times 2.61)^{\frac{1}{3}} = 1.96
+$$
+
+Por lo tanto, la **PC B** sería la opción más conveniente, pues presenta un ratio general de rendimiento de **1.96**, superior al **1.54** obtenido por la PC A.
 
 La computadora A es, en promedio, 1.53 más rápida que el sistema actual, mientras que la computadora B es, en promedio, 2.90 más rápida que la referencia. Por tanto, para este caso particular, la computadora B sería la más adecuada.
 
