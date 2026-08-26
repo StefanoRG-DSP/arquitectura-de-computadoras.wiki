@@ -169,7 +169,7 @@ Dada la siguiente integral:
 
 Evaluar su exactitud haciendo uso de la regla del trapecio para n particiones. Para ello, se le pide:
 1. Implementar un programa en Python que calcule el valor con n particiones 
-2. Implementar una función en C/C++ que calcule el valor con n particiones. 
+2. Implementar unprograma en C/C++ que calcule el valor con n particiones. 
 3. Evaluar la resolución de cada función utilizando como referencia el valor de pi de la librería math
 4. Evaluar los tiempos de ejecución para diferentes N utilizando 15 iteraciones. Considerar también si la precisión cambia al aumentar el N.
 
@@ -187,10 +187,11 @@ Dado un arreglo de caracteres, implementar el algoritmo **Run-Length Encoding**:
 ['a',3,'b',2, 'c',4]
 ```
 
-1. Implementar un programa en Python que genere el arreglo de salida.
-2. Implementar una función en C/C++ que genere el arreglo de salida. 
-3. Evaluar el rendimiento temporal del algoritmo a través de arreglos de diferentes tamaños. 
+1. Implementar un programa en Python que resuelva el problema.
 
+2. Implementar un  programa en C/C++ que resuelva el problema.
+
+3. Evaluar el rendimiento temporal del algoritmo a través de arreglos de diferentes tamaños.
 # Ejercicio 5:
 
 Dado un arreglo de números flotantes de tamaño n y una ventana de tamaño k, generar un arreglo de salida que contenga el promedio móvil de los elementos.
@@ -212,8 +213,8 @@ ya que:
 
 ## Preguntas
 
-1. Implementar un programa en Python que genere el arreglo de salida.
+1. Implementar un programa en Python que resuelva el problema.
 
-2. Implementar una función en C/C++ que genere el arreglo de salida.
+2. Implementar un  programa en C/C++ que resuelva el problema.
 
 3. Evaluar el rendimiento temporal del algoritmo a través de arreglos de diferentes tamaños.
