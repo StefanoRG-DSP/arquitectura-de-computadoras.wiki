@@ -9,9 +9,11 @@ Un oscilador de cristal crea una señal de reloj estable y periódica utilizada 
 # Ciclos por instrucción (CPI)
 Toda instrucción ejecutada por un computador toma una determinada cantidad de ciclos de reloj. La cantidad de ciclos dependerá del tipo de la arquitectura y del tipo de operación que se realice. 
 Una de las primeras alternativas para saber cuánto tiempo toma un programa es hallando la cantidad de ciclos por instrucción. Para programas que incluyen un conjunto amplio de instrucciones, se suele utilizar la métrica del CPI promedio. Este valor se calcula de la siguiente manera:
+
 $$
 CPI_p = \frac{\sum_{i=1}^{N} CPI_i \cdot I_i}{I_t}
 $$
+
 En la ecuación, el $CPI_i$ es el CPI correspondiente a la instrucción i-ésima mientras que $I_i$ es la cantidad de instrucciones i-ésimas. Finalmente, $I_t$ es la cantidad de instrucciones totales
 
 # Tiempo de ejecución
