@@ -13,72 +13,178 @@ Los valores numéricos en punto flotante se pueden representar en precisión **s
 
 La representación de estos números se basa en estandares para indicar la distribución de la parte entera y la parte decimal. El formato que ha ganado mayor popularidad es el estandar IEEE 754.
 
-# IEEE 754 Formatos de Punto Flotante
+# Formatos de punto flotante IEEE 754
 
-IEEE 754 define varios formatos de punto flotante, siendo los más comunes los de precisión simple y doble. La representación de un número en punto flotante según el estándar IEEE 754 se compone de tres partes principales: el signo, el exponente y la mantisa (o fracción). La representación completa de un número en punto flotante es la siguiente:
+El estándar IEEE 754 define diferentes formatos para representar números en punto flotante. Los más utilizados son los formatos de precisión simple y precisión doble.
+
+La representación de un número normalizado se compone de tres campos: signo, exponente y fracción. Su valor se calcula mediante:
 
 $$
-(-1)^{\text{Signo}} \times 1.\text{Mantisa} \times 2^{\text{Exponente real}}
+x=(-1)^s\times(1.f)_2\times 2^{E-B}
 $$
 
-## Signo (1 bit)
-El bit de signo indica si el número es positivo o negativo.
-- `0` para positivo
-- `1` para negativo
+donde:
+
+- $s$ es el bit de signo.
+- $E$ es el exponente almacenado.
+- $B$ es el sesgo del exponente.
+- $f$ es la fracción almacenada.
+- $(1.f)_2$ es el significando expresado en base 2.
+
+El dígito `1` que precede a la fracción no se almacena explícitamente en los números normalizados. Por ello, se conoce como **bit implícito**.
+
+## Signo
+
+El signo utiliza un bit:
+
+- `0`: número positivo.
+- `1`: número negativo.
+
+El signo se incorpora mediante el factor:
+
+$$
+(-1)^s
+$$
 
 ## Exponente
-El exponente se utiliza para representar el rango del número y se almacena en forma sesgada. La ecuación para obtener el exponente real es:
+
+El exponente determina la escala del número y se almacena utilizando una representación sesgada. Para un número normalizado, el exponente real se obtiene mediante:
 
 $$
-\text{Exponente real} = \text{Exponente almacenado} - \text{Sesgo}
+e=E-B
 $$
 
-## Mantisa (Fracción)
-La mantisa, también conocida como fracción, contiene los dígitos significativos del número.
+donde $E$ es el exponente almacenado y $B$ es el sesgo.
 
-Para un número normalizado, el bit implícito (el dígito más significativo de la mantisa) es siempre `1`.
+## Fracción y significando
 
-## Precisión Simple (32 bits)
+El campo de fracción almacena los bits ubicados después del punto binario. En un número normalizado, el significando tiene la forma:
 
-El formato de precisión simple utiliza 32 bits divididos en 3 secciones: signo, exponente y fracción (mantisa).
+$$
+(1.f)_2
+$$
 
+Por ejemplo, si la fracción almacenada es `0101`, el significando es:
 
-- **Signo (1 bit)**: 0 para positivo, 1 para negativo.
-- **Exponente (8 bits)**: Se almacena con un sesgo de 127.
-- **Fracción (23 bits)**: Representa la parte significativa de la mantisa, normalizada (1.f).
+$$
+(1.0101)_2
+$$
 
-## Precisión Doble (64 bits)
+Aunque el término **mantisa** se utiliza comúnmente, los términos más precisos son **fracción** para el campo almacenado y **significando** para el valor completo.
 
-El formato de precisión doble amplía la precisión utilizando 64 bits, también divididos en signo, exponente y fracción.
+## Comparación de formatos
 
-- **Signo (1 bit)**: Al igual que en precisión simple, 0 es positivo y 1 es negativo.
-- **Exponente (11 bits)**: Se almacena con un sesgo de 1023.
-- **Fracción (52 bits)**: Representa la parte significativa de la mantisa, con la misma normalización (1.f).
+| Característica | Precisión simple | Precisión doble |
+|---|---:|---:|
+| Tamaño total | 32 bits | 64 bits |
+| Signo | 1 bit | 1 bit |
+| Exponente | 8 bits | 11 bits |
+| Fracción | 23 bits | 52 bits |
+| Sesgo | 127 | 1023 |
+| Precisión efectiva | 24 bits | 53 bits |
+| Exponente real normalizado | $-126$ a $127$ | $-1022$ a $1023$ |
 
-Estas estructuras permiten una amplia gama de números a representar, desde muy pequeños hasta muy grandes, manteniendo la precisión y eficiencia en cálculos numéricos.
+## Precisión simple
+
+El formato de precisión simple utiliza 32 bits distribuidos de la siguiente manera:
+
+- **Signo:** 1 bit.
+- **Exponente:** 8 bits, con un sesgo de 127.
+- **Fracción:** 23 bits.
+
+En un número normalizado, el significando contiene 24 bits efectivos de precisión debido al bit implícito.
+
+## Precisión doble
+
+El formato de precisión doble utiliza 64 bits distribuidos de la siguiente manera:
+
+- **Signo:** 1 bit.
+- **Exponente:** 11 bits, con un sesgo de 1023.
+- **Fracción:** 52 bits.
+
+En un número normalizado, el significando contiene 53 bits efectivos de precisión debido al bit implícito.
+
+## Valores especiales
+
+La fórmula para números normalizados no se aplica a todas las combinaciones posibles del exponente y la fracción.
+
+| Exponente | Fracción | Valor representado |
+|---|---|---|
+| Todos los bits en `0` | Todos los bits en `0` | Cero |
+| Todos los bits en `0` | Distinta de cero | Número subnormal |
+| Ni todos `0` ni todos `1` | Cualquier valor | Número normalizado |
+| Todos los bits en `1` | Todos los bits en `0` | Infinito |
+| Todos los bits en `1` | Distinta de cero | NaN |
+
+Los números subnormales no poseen un bit implícito igual a `1`. Su significando tiene la forma $(0.f)_2$.
+
 ## Ejemplo
 
-Tomemos el número en precisión simple con el siguiente bit de signo, exponente y mantisa:
+Representemos el número decimal $5.25$ utilizando precisión simple.
 
-- Signo: `0`
-- Exponente almacenado: `10000001` (binario) o `129` (decimal)
-- Mantisa: `10100000000000000000000` (binario)
-
-Primero, convertimos el exponente almacenado a decimal y le restamos el sesgo para obtener el exponente real:
+Primero, convertimos el número a binario:
 
 $$
-\text{Exponente real} = 129 - 127 = 2
+(5.25)_{10}=(101.01)_2
 $$
 
-Entonces, aplicamos la fórmula para obtener el valor del número:
+Luego, normalizamos la expresión:
 
 $$
-(-1)^0 \times 1.10100000000000000000000 \times 2^2
+(101.01)_2=(1.0101)_2\times 2^2
 $$
 
-Esto resulta en el número decimal `5.25`.
+Por lo tanto, los campos son:
 
+- Signo: `0`.
+- Exponente real: $2$.
+- Exponente almacenado:
 
+$$
+E=2+127=129
+$$
+
+El número $129$ expresado con 8 bits es:
+
+$$
+(129)_{10}=(10000001)_2
+$$
+
+La fracción corresponde a los bits ubicados después del `1` implícito:
+
+```text
+01010000000000000000000
+```
+
+La representación completa es:
+
+```text
+0 10000001 01010000000000000000000
+```
+
+Para comprobar el resultado:
+
+$$
+(-1)^0\times(1.0101)_2\times 2^{129-127}
+$$
+
+Como:
+
+$$
+(1.0101)_2
+=
+1+\frac{1}{4}+\frac{1}{16}
+=
+1.3125
+$$
+
+entonces:
+
+$$
+1.3125\times 2^2=1.3125\times4=5.25
+$$
+
+Por consiguiente, la representación obtenida corresponde correctamente al número decimal $5.25$.
 # Operaciones en punto flotante en el CPU
 
 Los primeros CPU (8086/8088) no podían ejecutar operaciones en punto flotante por sí mismos, y para poder hacerlo hacían uso de un coprocesador externo llamado 8087. Cuando un procesador no disponía del 8087 podía desarrollar operaciones en punto flotante mediante el _software_. Esta disposición se mantuvo hasta que llegó la familia 486, y el coprocesador se integró al procesador. El 8087 manejaba un conjunto de instrucciones que manipulaban una pila de registros de 80 bits. Estas instrucciones aún forman parte de los CPU actuales; sin embargo, ahora existe un nuevo conjunto de instrucciones más eficiente llamado SSE (_Streaming SIMD Extensions_) que permite ejecutar operaciones en punto flotante con 16 registros dedicados.
