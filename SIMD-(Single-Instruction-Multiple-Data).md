@@ -33,7 +33,7 @@ xmm0 (128 bits)
        32           32           32           32 bits
 ```
 
-Los registros YMM y ZMM amplían el estado vectorial disponible. En particular, los 128 bits inferiores de un registro YMM corresponden al estado XMM asociado, y los 256 bits inferiores de un registro ZMM corresponden al estado YMM asociado.
+Los registros XMM, YMM y ZMM pueden entenderse como vistas de distinto ancho del estado vectorial. Los 128 bits inferiores de `ymm0` corresponden a `xmm0`, y los 256 bits inferiores de `zmm0` corresponden a `ymm0`. Por ello, una operación sobre `xmm0` modifica también la parte inferior correspondiente de `ymm0` y `zmm0`, pero no implica modificar todos sus bits superiores.
 
 # Instrucciones SIMD con SSE
 
@@ -159,37 +159,23 @@ Estas instrucciones realizan operaciones booleanas bit a bit sobre el contenido 
     ; xorpd : XOR bit a bit para vectores de doubles
 ```
 
-# Ejemplo 1: suma de vectores con SSE en ensamblador
+# Ejemplo 1: suma de vectores con XMM, YMM y ZMM en ensamblador
 
-El siguiente ejemplo suma dos vectores de `float` utilizando registros XMM. Cada iteración procesa cuatro elementos, ya que un registro XMM puede almacenar cuatro `float` de 32 bits.
+El siguiente ejemplo implementa la misma suma de vectores de `float` utilizando tres anchos SIMD diferentes:
 
-El archivo `vector_sum_sse.asm` contiene:
+| Implementación | Registro | Ancho | `float` procesados por iteración |
+|---|---|---:|---:|
+| SSE | XMM | 128 bits | 4 |
+| AVX | YMM | 256 bits | 8 |
+| AVX-512 | ZMM | 512 bits | 16 |
 
-```asm
-global asmVecSum
-section .text
+La operación que se desea realizar es:
 
-asmVecSum:
-    cmp     rcx, 0
-    je      done
-
-next:
-    movaps  xmm0, [rdi]    ; xmm0 = {v1[i], ..., v1[i+3]}
-    movaps  xmm1, [rsi]    ; xmm1 = {v2[i], ..., v2[i+3]}
-    addps   xmm0, xmm1     ; sumar 4 floats en paralelo
-    movaps  [rdx], xmm0    ; guardar 4 resultados
-
-    add     rdi, 16        ; avanzar 4 floats: 4 * 4 bytes
-    add     rsi, 16
-    add     rdx, 16
-    sub     rcx, 4
-    jnz     next
-
-done:
-    ret
+```cpp
+v3[i] = v1[i] + v2[i];
 ```
 
-El código utiliza la convención de llamadas **System V AMD64 ABI**, empleada normalmente en Linux x86-64. Los argumentos se reciben en:
+En todos los casos se utiliza la convención de llamadas **System V AMD64 ABI**, empleada normalmente en Linux x86-64. Los argumentos se reciben en:
 
 ```text
 rdi -> v1
@@ -198,81 +184,253 @@ rdx -> v3
 rcx -> N
 ```
 
-> **Importante:** este ejemplo asume que `N` es múltiplo de 4 y que `v1`, `v2` y `v3` están alineados a 16 bytes, porque se utiliza `movaps`.
+Para simplificar el ejemplo se utilizarán instrucciones de transferencia no alineadas (`movups` y `vmovups`). De esta forma, los arreglos no necesitan estar alineados específicamente a 16, 32 o 64 bytes.
+
+> **Importante:** las tres funciones asumen que `N` es múltiplo de 16. De esta manera, el mismo valor de `N` también es múltiplo de 8 y de 4.
+
+El archivo `vector_sum_simd.asm` contiene las tres implementaciones.
+
+## Versión SSE con registros XMM
+
+```asm
+global asmVecSumXMM
+global asmVecSumYMM
+global asmVecSumZMM
+
+section .text
+
+asmVecSumXMM:
+    cmp     rcx, 0
+    je      .done
+
+.loop:
+    movups  xmm0, [rdi]       ; cargar 4 floats de v1
+    movups  xmm1, [rsi]       ; cargar 4 floats de v2
+    addps   xmm0, xmm1        ; sumar 4 floats en paralelo
+    movups  [rdx], xmm0       ; guardar 4 resultados en v3
+
+    add     rdi, 16           ; 4 floats * 4 bytes
+    add     rsi, 16
+    add     rdx, 16
+    sub     rcx, 4
+    jnz     .loop
+
+.done:
+    ret
+```
+
+En cada iteración se procesan cuatro valores `float`:
+
+```text
+xmm0 -> 128 bits -> 4 floats
+```
+
+## Versión AVX con registros YMM
+
+```asm
+asmVecSumYMM:
+    cmp     rcx, 0
+    je      .done
+
+.loop:
+    vmovups ymm0, [rdi]       ; cargar 8 floats de v1
+    vmovups ymm1, [rsi]       ; cargar 8 floats de v2
+    vaddps  ymm0, ymm0, ymm1  ; sumar 8 floats en paralelo
+    vmovups [rdx], ymm0       ; guardar 8 resultados en v3
+
+    add     rdi, 32           ; 8 floats * 4 bytes
+    add     rsi, 32
+    add     rdx, 32
+    sub     rcx, 8
+    jnz     .loop
+
+.done:
+    ret
+```
+
+En cada iteración se procesan ocho valores `float`:
+
+```text
+ymm0 -> 256 bits -> 8 floats
+```
+
+Observe que las instrucciones AVX utilizan, en este caso, el prefijo `v`. Además, `vaddps` permite indicar explícitamente dos operandos de entrada y un operando de salida.
+
+## Versión AVX-512 con registros ZMM
+
+```asm
+asmVecSumZMM:
+    cmp     rcx, 0
+    je      .done
+
+.loop:
+    vmovups zmm0, [rdi]       ; cargar 16 floats de v1
+    vmovups zmm1, [rsi]       ; cargar 16 floats de v2
+    vaddps  zmm0, zmm0, zmm1  ; sumar 16 floats en paralelo
+    vmovups [rdx], zmm0       ; guardar 16 resultados en v3
+
+    add     rdi, 64           ; 16 floats * 4 bytes
+    add     rsi, 64
+    add     rdx, 64
+    sub     rcx, 16
+    jnz     .loop
+
+.done:
+    ret
+```
+
+En cada iteración se procesan dieciséis valores `float`:
+
+```text
+zmm0 -> 512 bits -> 16 floats
+```
+
+La comparación directa permite observar que el algoritmo no cambia conceptualmente; lo que cambia es el ancho del registro y, por tanto, la cantidad de datos procesados por iteración.
+
+```text
+XMM :  4 floats por iteración
+YMM :  8 floats por iteración
+ZMM : 16 floats por iteración
+```
 
 Para ensamblar:
 
 ```shell
-nasm -f elf64 vector_sum_sse.asm -o vector_sum_sse.o
+nasm -f elf64 vector_sum_simd.asm -o vector_sum_simd.o
 ```
 
-El archivo `vector_sum.cpp` puede utilizarse para comparar una versión serial en C++ con la versión SIMD en ensamblador:
+> **Compatibilidad:** AVX y AVX-512 no están disponibles en todos los procesadores. Antes de ejecutar las versiones YMM o ZMM se debe verificar el soporte del procesador. En Linux puede utilizarse `lscpu` o revisar las banderas de `/proc/cpuinfo`.
+
+## Comparación de resultados y tiempos de ejecución
+
+El archivo `vector_sum_compare.cpp` compara la versión serial en C++ con las tres versiones en ensamblador.
 
 ```cpp
 #include <iostream>
-#include <cstdlib>
 #include <cmath>
+#include <chrono>
 #include <iomanip>
-#include <cstddef>
 
-extern "C" void asmVecSum(float *v1, float *v2, float *v3, long N);
+extern "C" void asmVecSumXMM(float *v1, float *v2, float *v3, long N);
+extern "C" void asmVecSumYMM(float *v1, float *v2, float *v3, long N);
+extern "C" void asmVecSumZMM(float *v1, float *v2, float *v3, long N);
 
 void cppVecSum(const float *v1, const float *v2, float *v3, long N);
+bool comparar(const float *v1, const float *v2, long N);
 
 int main()
 {
-    long long N = 1024; // debe ser múltiplo de 4 para este ejemplo ASM
+    const long N = 1 << 24; // 2^24 elementos; es múltiplo de 16
 
-    float *v1   = static_cast<float *>(std::aligned_alloc(16, N * sizeof(float))); // Recomendado para realizar cast entre tipos de dato de C++ moderno
-    float *v2   = static_cast<float *>(std::aligned_alloc(16, N * sizeof(float)));
-    float *vCpp = static_cast<float *>(std::aligned_alloc(16, N * sizeof(float)));
-    float *vAsm = static_cast<float *>(std::aligned_alloc(16, N * sizeof(float)));
+    float *v1 = new float[N];
+    float *v2 = new float[N];
+    float *vCpp = new float[N];
+    float *vSimd = new float[N];
+
+    // En C se podría reservar memoria con malloc:
+    // float *v1 = (float *)malloc(N * sizeof(float));
 
     for (long i = 0; i < N; ++i)
     {
-        v1[i] = static_cast<float>(i);
-        v2[i] = static_cast<float>(2 * i);
+        v1[i] = (float)i;          // En C++ moderno también puede usarse static_cast<float>(i)
+        v2[i] = (float)(2 * i);
         vCpp[i] = 0.0f;
-        vAsm[i] = 0.0f;
+        vSimd[i] = 0.0f;
     }
+
+    auto inicio = std::chrono::high_resolution_clock::now();
 
     cppVecSum(v1, v2, vCpp, N);
-    asmVecSum(v1, v2, vAsm, N);
 
-    bool correcto = true;
+    auto fin = std::chrono::high_resolution_clock::now();
 
-    for (long i = 0; i < N; ++i)
+    double tiempoCpp =
+        std::chrono::duration<double, std::milli>(fin - inicio).count();
+
+    inicio = std::chrono::high_resolution_clock::now();
+
+    asmVecSumXMM(v1, v2, vSimd, N);
+
+    fin = std::chrono::high_resolution_clock::now();
+
+    double tiempoXMM =
+        std::chrono::duration<double, std::milli>(fin - inicio).count();
+
+    bool correctoXMM = comparar(vCpp, vSimd, N);
+
+    double tiempoYMM = 0.0;
+    double tiempoZMM = 0.0;
+    bool correctoYMM = false;
+    bool correctoZMM = false;
+
+    if (__builtin_cpu_supports("avx"))
     {
-        if (std::fabs(vCpp[i] - vAsm[i]) > 1e-5f)
-        {
-            correcto = false;
-            std::cout << "Diferencia en i = " << i << "\n";
-            std::cout << "C++: " << vCpp[i] << "\n";
-            std::cout << "ASM: " << vAsm[i] << "\n";
-            break;
-        }
+        inicio = std::chrono::high_resolution_clock::now();
+
+        asmVecSumYMM(v1, v2, vSimd, N);
+
+        fin = std::chrono::high_resolution_clock::now();
+
+        tiempoYMM =
+            std::chrono::duration<double, std::milli>(fin - inicio).count();
+
+        correctoYMM = comparar(vCpp, vSimd, N);
     }
 
-    std::cout << std::fixed << std::setprecision(2);
-    std::cout << "Primeros resultados:\n";
-
-    for (int i = 0; i < 8; ++i)
+    if (__builtin_cpu_supports("avx512f"))
     {
-        std::cout << "i = " << i
-                  << " | C++ = " << vCpp[i]
-                  << " | ASM = " << vAsm[i]
+        inicio = std::chrono::high_resolution_clock::now();
+
+        asmVecSumZMM(v1, v2, vSimd, N);
+
+        fin = std::chrono::high_resolution_clock::now();
+
+        tiempoZMM =
+            std::chrono::duration<double, std::milli>(fin - inicio).count();
+
+        correctoZMM = comparar(vCpp, vSimd, N);
+    }
+
+    std::cout << std::fixed << std::setprecision(3);
+
+    std::cout << "C++ serial: " << tiempoCpp << " ms\n";
+
+    std::cout << "XMM: "
+              << tiempoXMM << " ms | speedup = "
+              << tiempoCpp / tiempoXMM << "x | "
+              << (correctoXMM ? "resultado correcto" : "resultado incorrecto")
+              << "\n";
+
+    if (__builtin_cpu_supports("avx"))
+    {
+        std::cout << "YMM: "
+                  << tiempoYMM << " ms | speedup = "
+                  << tiempoCpp / tiempoYMM << "x | "
+                  << (correctoYMM ? "resultado correcto" : "resultado incorrecto")
                   << "\n";
     }
-
-    if (correcto)
-        std::cout << "\nLos resultados coinciden.\n";
     else
-        std::cout << "\nLos resultados NO coinciden.\n";
+    {
+        std::cout << "YMM: AVX no soportado por el procesador\n";
+    }
 
-    std::free(v1);
-    std::free(v2);
-    std::free(vCpp);
-    std::free(vAsm);
+    if (__builtin_cpu_supports("avx512f"))
+    {
+        std::cout << "ZMM: "
+                  << tiempoZMM << " ms | speedup = "
+                  << tiempoCpp / tiempoZMM << "x | "
+                  << (correctoZMM ? "resultado correcto" : "resultado incorrecto")
+                  << "\n";
+    }
+    else
+    {
+        std::cout << "ZMM: AVX-512 no soportado por el procesador\n";
+    }
+
+    delete[] v1;
+    delete[] v2;
+    delete[] vCpp;
+    delete[] vSimd;
 
     return 0;
 }
@@ -282,19 +440,41 @@ void cppVecSum(const float *v1, const float *v2, float *v3, long N)
     for (long i = 0; i < N; ++i)
     {
         v3[i] = v1[i] + v2[i];
+
         // Equivalencia con notación de punteros:
         // *(v3 + i) = *(v1 + i) + *(v2 + i);
     }
 }
+
+bool comparar(const float *v1, const float *v2, long N)
+{
+    for (long i = 0; i < N; ++i)
+    {
+        if (std::fabs(v1[i] - v2[i]) > 1e-5f)
+            return false;
+    }
+
+    return true;
+}
 ```
+
+En este ejemplo, `new[]` se utiliza para mantener sencilla la reserva de memoria. En C, una reserva equivalente podría realizarse con `malloc`, mientras que en C++ moderno también pueden utilizarse contenedores como `std::vector`.
+
+La palabra clave `auto` se utiliza únicamente en las mediciones para evitar escribir el tipo completo retornado por `std::chrono::high_resolution_clock::now()`.
+
+La comprobación `__builtin_cpu_supports(...)` permite evitar la ejecución de instrucciones AVX o AVX-512 cuando el procesador no las soporta. Este mecanismo es propio de compiladores como GCC y Clang sobre x86.
 
 Para generar el ejecutable:
 
 ```shell
-g++ vector_sum_sse.o vector_sum.cpp -o vector_sum && ./vector_sum
+g++ vector_sum_compare.cpp vector_sum_simd.o -O2 -fno-tree-vectorize -o vector_sum_compare
 ```
 
-> **C++ moderno:** en aplicaciones generales suele preferirse `std::vector`, `std::array` o contenedores con administración automática de memoria frente al uso manual de `malloc`/`free`. En este ejemplo se utiliza `std::aligned_alloc` porque interesa controlar explícitamente el alineamiento requerido por `movaps`.
+La opción `-fno-tree-vectorize` se utiliza en esta comparación para evitar que el compilador vectorice automáticamente la función serial `cppVecSum`. De esta forma, la comparación permite distinguir con mayor claridad la versión escalar de las versiones SIMD escritas explícitamente en ensamblador.
+
+> **Importante:** utilizar un registro dos o cuatro veces más ancho no implica necesariamente obtener un tiempo dos o cuatro veces menor. La suma de vectores realiza muchas transferencias de memoria, por lo que el rendimiento puede estar limitado por el ancho de banda de memoria, la jerarquía de caché y las características del procesador. Además, algunas arquitecturas pueden modificar su frecuencia de operación al ejecutar instrucciones vectoriales de mayor ancho.
+
+Se recomienda ejecutar cada implementación varias veces y comparar tiempos promedio, ya que una única medición puede verse afectada por procesos del sistema operativo, caché y otros factores.
 
 # Intrínsecas SIMD en C/C++
 
@@ -329,14 +509,14 @@ La siguiente función realiza la misma operación del ejemplo anterior, pero uti
 
 void sseVecSum(const float *v1, const float *v2, float *v3, long N)
 {
-    int i = 0;
+    long i = 0;
 
     for (; i + 3 < N; i += 4)
     {
-        __m128 a = _mm_loadu_ps(v1 + i);
-        __m128 b = _mm_loadu_ps(v2 + i);
+        __m128 a = _mm_loadu_ps(v1 + i); // v1 + i equivale a &v1[i]
+        __m128 b = _mm_loadu_ps(v2 + i); // v2 + i equivale a &v2[i]
         __m128 c = _mm_add_ps(a, b);
-        _mm_storeu_ps(v3 + i, c);
+        _mm_storeu_ps(v3 + i, c); // v3 + i equivale a &v3[i]
     }
 
     // Procesar los elementos restantes cuando N no sea múltiplo de 4.
@@ -376,7 +556,7 @@ en un único registro XMM.
 
 # Extensiones SIMD de la arquitectura x86-64
 
-La ISA x86-64 ha sido ampliada progresivamente mediante extensiones que incorporan nuevos registros e instrucciones SIMD manteniendo compatibilidad con software anterior.
+La ISA x86-64 ha sido ampliada progresivamente mediante extensiones que incorporan nuevos registros e instrucciones SIMD.
 
 | Extensión | Registros principales | Ancho | `float` procesados por registro |
 |---|---|---:|---:|
@@ -385,9 +565,11 @@ La ISA x86-64 ha sido ampliada progresivamente mediante extensiones que incorpor
 | AVX2 | YMM | 256 bits | 8 |
 | AVX-512 | ZMM | 512 bits | 16 |
 
-## De SSE a AVX
+AVX2 mantiene registros YMM de 256 bits. Su principal aporte respecto de AVX es ampliar de manera importante las operaciones SIMD disponibles para datos enteros. Para la suma de vectores de `float` mostrada en esta guía, AVX es suficiente.
 
-Una ventaja pedagógica de las intrínsecas es que permiten observar con claridad la transición entre distintas extensiones SIMD.
+## De SSE a AVX mediante intrínsecas
+
+Una ventaja de las intrínsecas es que permiten observar con claridad la transición entre distintos anchos SIMD.
 
 Con SSE:
 
@@ -411,9 +593,26 @@ _mm256_storeu_ps(v3 + i, c);
 
 se procesan ocho valores `float` simultáneamente.
 
-La estructura del algoritmo es prácticamente la misma; cambia principalmente el ancho del registro y la familia de intrínsecas utilizada.
+Con AVX-512:
 
-## Ejemplo 3: suma de vectores utilizando AVX
+```cpp
+__m512 a = _mm512_loadu_ps(v1 + i);
+__m512 b = _mm512_loadu_ps(v2 + i);
+__m512 c = _mm512_add_ps(a, b);
+_mm512_storeu_ps(v3 + i, c);
+```
+
+se procesan dieciséis valores `float` simultáneamente.
+
+La estructura del código es prácticamente la misma:
+
+```text
+SSE      -> __m128 ->  4 floats
+AVX      -> __m256 ->  8 floats
+AVX-512  -> __m512 -> 16 floats
+```
+
+## Ejemplo 3: suma de vectores utilizando intrínsecas AVX
 
 ```cpp
 #include <immintrin.h>
@@ -430,7 +629,7 @@ void avxVecSum(const float *v1, const float *v2, float *v3, long N)
         _mm256_storeu_ps(v3 + i, c);
     }
 
-    // Procesar los elementos restantes de forma escalar.
+    // Procesar de forma escalar los elementos restantes.
     for (; i < N; ++i)
     {
         v3[i] = v1[i] + v2[i];
@@ -444,38 +643,48 @@ Para compilar código que utiliza intrínsecas AVX:
 g++ vector_sum_avx.cpp -O2 -mavx -o vector_sum_avx
 ```
 
-Para AVX2 puede utilizarse:
-
-```shell
-g++ vector_sum_avx2.cpp -O2 -mavx2 -o vector_sum_avx2
-```
-
-> **AVX vs AVX2:** AVX introduce, entre otras características, registros YMM de 256 bits y operaciones vectoriales de punto flotante de 256 bits. AVX2 amplía de forma importante las operaciones SIMD de enteros sobre registros YMM.
-
 ## AVX-512
 
-AVX-512 amplía el ancho vectorial hasta 512 bits mediante registros ZMM. Un registro ZMM puede contener dieciséis valores `float` de 32 bits.
-
-Una suma puede expresarse con intrínsecas de forma similar:
+AVX-512 amplía el ancho vectorial hasta 512 bits mediante registros ZMM. Una función equivalente puede escribirse como:
 
 ```cpp
-__m512 a = _mm512_loadu_ps(v1 + i);
-__m512 b = _mm512_loadu_ps(v2 + i);
-__m512 c = _mm512_add_ps(a, b);
-_mm512_storeu_ps(v3 + i, c);
+#include <immintrin.h>
+
+void avx512VecSum(const float *v1, const float *v2, float *v3, long N)
+{
+    long i = 0;
+
+    for (; i + 15 < N; i += 16)
+    {
+        __m512 a = _mm512_loadu_ps(v1 + i);
+        __m512 b = _mm512_loadu_ps(v2 + i);
+        __m512 c = _mm512_add_ps(a, b);
+        _mm512_storeu_ps(v3 + i, c);
+    }
+
+    // Procesar de forma escalar los elementos restantes.
+    for (; i < N; ++i)
+    {
+        v3[i] = v1[i] + v2[i];
+    }
+}
 ```
 
-Además del mayor ancho de los registros, AVX-512 incorpora registros de máscara y otras operaciones avanzadas.
+Para compilar:
 
-> **Importante:** AVX-512 no está disponible en todos los procesadores x86-64. Por ello, en esta guía se presenta principalmente como una extensión conceptual. Para los ejercicios prácticos se recomienda utilizar SSE o AVX/AVX2 y verificar previamente las extensiones disponibles en el procesador.
+```shell
+g++ vector_sum_avx512.cpp -O2 -mavx512f -o vector_sum_avx512
+```
 
-En Linux pueden revisarse las extensiones reportadas por el procesador con:
+> **Importante:** AVX-512 no está disponible en todos los procesadores x86-64. El código debe ejecutarse únicamente si el procesador reporta soporte para AVX-512F.
+
+En Linux pueden revisarse las extensiones disponibles con:
 
 ```shell
 lscpu
 ```
 
-o, de forma más específica:
+o:
 
 ```shell
 grep -m1 flags /proc/cpuinfo
@@ -527,45 +736,9 @@ SSE / AVX / AVX2, si el compilador logra vectorizar el código
 
 con el uso explícito de intrínsecas, donde el programador controla directamente las operaciones vectoriales principales.
 
-# C++ moderno y SIMD
-
-Para aprender SIMD es útil trabajar con arreglos y punteros porque permiten visualizar directamente la relación entre memoria, direcciones y registros. Sin embargo, en C++ moderno es frecuente utilizar contenedores que administran automáticamente la memoria.
-
-Por ejemplo:
-
-```cpp
-#include <vector>
-
-std::vector<float> v1(N);
-std::vector<float> v2(N);
-std::vector<float> v3(N);
-```
-
-El acceso:
-
-```cpp
-v1[i]
-```
-
-mantiene la misma notación utilizada con arreglos tradicionales.
-
-Para obtener un puntero al almacenamiento contiguo de un `std::vector` puede utilizarse:
-
-```cpp
-float *ptr = v1.data();
-```
-
-por lo que una intrínseca puede utilizarse, por ejemplo, como:
-
-```cpp
-__m256 a = _mm256_loadu_ps(v1.data() + i);
-```
-
-Esto permite combinar contenedores modernos de C++ con operaciones SIMD explícitas.
-
 # Problemas para aplicar SIMD en C++
 
-En los siguientes problemas se recomienda implementar primero una versión serial y luego una versión SIMD utilizando **intrínsecas SSE o AVX/AVX2**. Cuando se utilice AVX, recordar que un registro YMM procesa ocho valores `float` simultáneamente.
+En los siguientes problemas se recomienda implementar primero una versión serial y luego una versión SIMD utilizando **intrínsecas SSE o AVX**. Cuando se utilice SSE, un registro XMM procesa cuatro valores `float`; con AVX, un registro YMM procesa ocho.
 
 Para las mediciones de tiempo en C++ puede utilizarse `std::chrono`.
 
@@ -587,11 +760,9 @@ B[i] == *(B + i)
 Usar:
 
 ```cpp
-constexpr std::size_t N = 1ULL << 24;
-constexpr float umbral = 1.0e8f;
+const long N = 1 << 24;
+const float umbral = 1.0e8f;
 ```
-
-> **C++ moderno:** `constexpr` indica que el valor puede conocerse en tiempo de compilación. Para tamaños e índices de arreglos también suele utilizarse `std::size_t` en lugar de tipos enteros con signo.
 
 ### Incisos
 
@@ -609,7 +780,7 @@ e) Medir el tiempo de ejecución de ambas versiones y calcular el *speedup*:
 speedup = tiempo_serial / tiempo_simd;
 ```
 
-f) Repetir la implementación SIMD utilizando AVX, si el procesador empleado lo soporta, y comparar el tiempo obtenido con la versión SSE.
+f) Repetir la implementación SIMD utilizando AVX y, si el procesador lo soporta, AVX-512. Comparar los tiempos obtenidos con la versión SSE.
 
 g) Usar el resultado para decidir si:
 
@@ -634,7 +805,7 @@ La salida `y` tendrá tamaño `N - 3`.
 Usar:
 
 ```cpp
-constexpr std::size_t N = 1ULL << 24;
+const long N = 1 << 24;
 ```
 
 ### Incisos
@@ -646,16 +817,16 @@ b) Implementar una versión utilizando intrínsecas SIMD que calcule varios valo
 c) Inicializar la señal `x` con valores conocidos, por ejemplo:
 
 ```cpp
-x[i] = static_cast<float>(i % 100);
-```
-
-En C podría escribirse de forma equivalente:
-
-```c
 x[i] = (float)(i % 100);
 ```
 
-> **C++ moderno:** `static_cast<float>(...)` hace explícita la conversión de tipo y evita el estilo de *cast* heredado de C.
+En C++ moderno también puede escribirse la conversión de forma explícita como:
+
+```cpp
+x[i] = static_cast<float>(i % 100);
+```
+
+Ambas formas producen, para este caso, la conversión del resultado entero a `float`.
 
 d) Verificar que ambas versiones produzcan resultados equivalentes dentro de una tolerancia numérica apropiada.
 
@@ -687,8 +858,8 @@ y[i]
 También se tiene un punto de referencia:
 
 ```cpp
-constexpr float x0 = 50.0f;
-constexpr float y0 = 50.0f;
+const float x0 = 50.0f;
+const float y0 = 50.0f;
 ```
 
 Se desea encontrar el índice del punto más cercano al punto de referencia. Para evitar calcular raíces cuadradas, utilizar la distancia al cuadrado:
@@ -703,14 +874,14 @@ distancia[i] = (x[i] - x0)*(x[i] - x0)
 Usar:
 
 ```cpp
-constexpr std::size_t N = 1ULL << 24;
+const long N = 1 << 24;
 ```
 
 ### Incisos
 
 a) Implementar una versión serial en C++ que recorra todos los puntos y encuentre la menor distancia.
 
-b) Hacer que la función retorne tanto la menor distancia encontrada como el índice del punto correspondiente. En C++ moderno puede utilizarse, por ejemplo, `std::pair<float, std::size_t>` o una estructura definida por el programador.
+b) Hacer que la función permita obtener tanto la menor distancia encontrada como el índice del punto correspondiente. Puede utilizarse una estructura sencilla o parámetros por referencia.
 
 c) Implementar una versión utilizando intrínsecas SIMD para calcular varias distancias al cuadrado por iteración.
 
