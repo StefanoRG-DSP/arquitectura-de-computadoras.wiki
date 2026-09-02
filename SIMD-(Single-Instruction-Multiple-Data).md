@@ -221,22 +221,12 @@ void cppVecSum(const float *v1, const float *v2, float *v3, long N);
 
 int main()
 {
-    constexpr long N = 1024; // debe ser múltiplo de 4 para este ejemplo ASM
+    long long N = 1024; // debe ser múltiplo de 4 para este ejemplo ASM
 
-    float *v1   = static_cast<float *>(std::aligned_alloc(16, N * sizeof(float)));
+    float *v1   = static_cast<float *>(std::aligned_alloc(16, N * sizeof(float))); // Recomendado para realizar cast entre tipos de dato de C++ moderno
     float *v2   = static_cast<float *>(std::aligned_alloc(16, N * sizeof(float)));
     float *vCpp = static_cast<float *>(std::aligned_alloc(16, N * sizeof(float)));
     float *vAsm = static_cast<float *>(std::aligned_alloc(16, N * sizeof(float)));
-
-    if (v1 == nullptr || v2 == nullptr || vCpp == nullptr || vAsm == nullptr)
-    {
-        std::cerr << "Error reservando memoria\n";
-        std::free(v1);
-        std::free(v2);
-        std::free(vCpp);
-        std::free(vAsm);
-        return 1;
-    }
 
     for (long i = 0; i < N; ++i)
     {
@@ -244,11 +234,6 @@ int main()
         v2[i] = static_cast<float>(2 * i);
         vCpp[i] = 0.0f;
         vAsm[i] = 0.0f;
-
-        // En C y C++, v1[i] es equivalente a *(v1 + i).
-        // Por ejemplo:
-        // v1[i] = 5.0f;
-        // *(v1 + i) = 5.0f;
     }
 
     cppVecSum(v1, v2, vCpp, N);
@@ -297,7 +282,6 @@ void cppVecSum(const float *v1, const float *v2, float *v3, long N)
     for (long i = 0; i < N; ++i)
     {
         v3[i] = v1[i] + v2[i];
-
         // Equivalencia con notación de punteros:
         // *(v3 + i) = *(v1 + i) + *(v2 + i);
     }
@@ -307,7 +291,7 @@ void cppVecSum(const float *v1, const float *v2, float *v3, long N)
 Para generar el ejecutable:
 
 ```shell
-g++ vector_sum_sse.o vector_sum.cpp -O2 -o vector_sum
+g++ vector_sum_sse.o vector_sum.cpp -o vector_sum && ./vector_sum
 ```
 
 > **C++ moderno:** en aplicaciones generales suele preferirse `std::vector`, `std::array` o contenedores con administración automática de memoria frente al uso manual de `malloc`/`free`. En este ejemplo se utiliza `std::aligned_alloc` porque interesa controlar explícitamente el alineamiento requerido por `movaps`.
@@ -345,7 +329,7 @@ La siguiente función realiza la misma operación del ejemplo anterior, pero uti
 
 void sseVecSum(const float *v1, const float *v2, float *v3, long N)
 {
-    long i = 0;
+    int i = 0;
 
     for (; i + 3 < N; i += 4)
     {
