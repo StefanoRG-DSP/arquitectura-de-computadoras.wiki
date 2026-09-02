@@ -194,9 +194,6 @@ El archivo `vector_sum_simd.asm` contiene las tres implementaciones.
 
 ```asm
 global asmVecSumXMM
-global asmVecSumYMM
-global asmVecSumZMM
-
 section .text
 
 asmVecSumXMM:
@@ -228,6 +225,7 @@ xmm0 -> 128 bits -> 4 floats
 ## Versión AVX con registros YMM
 
 ```asm
+global asmVecSumYMM
 asmVecSumYMM:
     cmp     rcx, 0
     je      .done
@@ -259,6 +257,7 @@ Observe que las instrucciones AVX utilizan, en este caso, el prefijo `v`. Ademá
 ## Versión AVX-512 con registros ZMM
 
 ```asm
+global asmVecSumZMM
 asmVecSumZMM:
     cmp     rcx, 0
     je      .done
@@ -326,9 +325,6 @@ int main()
     float *v2 = new float[N];
     float *vCpp = new float[N];
     float *vSimd = new float[N];
-
-    // En C se podría reservar memoria con malloc:
-    // float *v1 = (float *)malloc(N * sizeof(float));
 
     for (long i = 0; i < N; ++i)
     {
