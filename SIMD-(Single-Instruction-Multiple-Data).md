@@ -253,6 +253,21 @@ Para generar el ejecutable:
 ```shell
 g++ asmVecsum.o example.cpp -o example -lm
 ```
+# Extensiones SIMD de la arquitectura x86-64
+
+La ISA x86-64 ha sido ampliada progresivamente mediante extensiones que incorporan nuevas instrucciones sin abandonar la compatibilidad con instrucciones anteriores.
+
+Entre las principales extensiones SIMD se encuentran:
+
+| Extensión | Registros principales | Ancho |
+|---|---|---:|
+| SSE | XMM | 128 bits |
+| AVX | YMM | 256 bits |
+| AVX2 | YMM | 256 bits |
+| AVX-512 | ZMM | 512 bits |
+
+Estas extensiones permiten realizar una misma operación sobre múltiples datos utilizando una sola instrucción.
+
 # Problemas para aplicar SIMD en C++
 
 ## Problema 1: Producto punto y decisión por umbral
