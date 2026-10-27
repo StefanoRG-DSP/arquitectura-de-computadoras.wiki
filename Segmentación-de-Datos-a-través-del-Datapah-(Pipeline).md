@@ -442,15 +442,91 @@ El *forwarding* consiste en detectar dependencias entre instrucciones consecutiv
 
 La idea clave es que no siempre es necesario esperar hasta la etapa WB. Si el resultado ya fue calculado por la ALU, puede reenviarse directamente a una instrucción posterior.
 
-Ejemplo:
+### Ejemplo:
 
-```asm
+Consideremos el siguiente código MIPS:
+
+```mips
 sub $2, $1, $3
 and $12, $2, $5
 or  $13, $6, $2
 add $14, $2, $2
 sw  $15, 100($2)
 ```
+
+La primera instrucción calcula un resultado y lo almacena en el registro `$2`. Las cuatro instrucciones siguientes utilizan ese mismo registro, por lo que existen dependencias de datos de tipo **RAW (Read After Write)**.
+
+Supondremos un pipeline MIPS de cinco etapas (IF, ID, EX, MEM y WB), con **forwarding desde EX/MEM y MEM/WB hacia EX**. Además, la escritura en WB ocurre antes de la lectura en ID cuando ambas coinciden en el mismo ciclo.
+
+#### a. Identificación de dependencias
+
+| Instrucción | Dependencia | Registro |
+|-------------|-------------|----------|
+| `sub $2, $1, $3` | Produce el resultado | `$2` |
+| `and $12, $2, $5` | Depende de `sub` | `$2` |
+| `or $13, $6, $2` | Depende de `sub` | `$2` |
+| `add $14, $2, $2` | Depende de `sub` | `$2` |
+| `sw $15, 100($2)` | Depende de `sub` | `$2` |
+
+Todas las dependencias se originan porque `sub` modifica `$2`, cuyo valor es utilizado posteriormente.
+
+#### b. Ejecución del pipeline con forwarding
+
+| Instrucción | CC1 | CC2 | CC3 | CC4 | CC5 | CC6 | CC7 | CC8 |
+|-------------|-----|-----|-----|-----|-----|-----|-----|-----|
+| sub         | IF  | ID  | EX  | MEM | WB  |     |     |     |
+| and         |     | IF  | ID  | EX  | MEM | WB  |     |     |
+| or          |     |     | IF  | ID  | EX  | MEM | WB  |     |
+| add         |     |     |     | IF  | ID  | EX  | MEM | WB  |
+| sw          |     |     |     |     | IF  | ID  | EX  | MEM |
+
+Observemos cómo se resuelven las dependencias:
+
+**Dependencia 1: `sub` → `and`**
+
+- `sub` calcula el resultado en EX durante el ciclo 3.
+- `and` necesita ese resultado en EX durante el ciclo 4.
+- El valor se transmite mediante **forwarding desde EX/MEM hacia EX**.
+- No es necesario insertar un `nop`.
+
+**Dependencia 2: `sub` → `or`**
+
+- `or` lee inicialmente los registros durante ID en el ciclo 4.
+- En ese momento, el nuevo valor de `$2` todavía no está escrito en el banco de registros.
+- Sin embargo, `or` necesita utilizarlo en EX durante el ciclo 5.
+- El valor se transmite mediante **forwarding desde MEM/WB hacia EX**.
+- Tampoco se necesita un `nop`.
+
+**Dependencia 3: `sub` → `add`**
+
+- `sub` escribe el resultado en `$2` durante WB en el ciclo 5.
+- `add` lee los registros durante ID en ese mismo ciclo.
+- Como suponemos que WB escribe antes de que ID lea, `add` obtiene directamente el valor actualizado de `$2`.
+- No se necesita forwarding adicional ni insertar un `nop`.
+
+**Dependencia 4: `sub` → `sw`**
+
+- La instrucción `sw` utiliza `$2` como registro base para calcular la dirección de memoria.
+- `sw` lee `$2` durante ID en el ciclo 6.
+- El resultado de `sub` ya fue escrito en WB durante el ciclo 5.
+- Por lo tanto, `sw` obtiene el valor actualizado directamente del banco de registros.
+- No se necesita forwarding adicional ni insertar un `nop`.
+
+#### c. Código final
+
+Gracias al forwarding y a la disponibilidad oportuna de los resultados en el banco de registros, el código puede ejecutarse sin insertar instrucciones `nop`:
+
+```mips
+sub $2, $1, $3
+and $12, $2, $5
+or  $13, $6, $2
+add $14, $2, $2
+sw  $15, 100($2)
+```
+
+En este ejemplo, el pipeline ejecuta las cinco instrucciones sin introducir ciclos de espera. La última instrucción, `sw`, completa su operación en MEM durante el ciclo 8, ya que no necesita la etapa WB.
+
+Esto demuestra que **la existencia de una dependencia RAW no implica necesariamente que deban insertarse instrucciones `nop`**. Lo importante es determinar en qué ciclo se produce el resultado y en qué ciclo lo necesita la instrucción dependiente.
 
 En esta secuencia, varias instrucciones dependen del valor producido en `$2`. Con *forwarding*, el procesador puede reducir esperas al reenviar el resultado desde registros intermedios como `EX/MEM` o `MEM/WB` hacia la entrada de la ALU.
 
