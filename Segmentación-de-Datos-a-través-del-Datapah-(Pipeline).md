@@ -512,24 +512,6 @@ Observemos cómo se resuelven las dependencias:
 - Por lo tanto, `sw` obtiene el valor actualizado directamente del banco de registros.
 - No se necesita forwarding adicional ni insertar un `nop`.
 
-#### c. Código final
-
-Gracias al forwarding y a la disponibilidad oportuna de los resultados en el banco de registros, el código puede ejecutarse sin insertar instrucciones `nop`:
-
-```mips
-sub $2, $1, $3
-and $12, $2, $5
-or  $13, $6, $2
-add $14, $2, $2
-sw  $15, 100($2)
-```
-
-En este ejemplo, el pipeline ejecuta las cinco instrucciones sin introducir ciclos de espera. La última instrucción, `sw`, completa su operación en MEM durante el ciclo 8, ya que no necesita la etapa WB.
-
-Esto demuestra que **la existencia de una dependencia RAW no implica necesariamente que deban insertarse instrucciones `nop`**. Lo importante es determinar en qué ciclo se produce el resultado y en qué ciclo lo necesita la instrucción dependiente.
-
-En esta secuencia, varias instrucciones dependen del valor producido en `$2`. Con *forwarding*, el procesador puede reducir esperas al reenviar el resultado desde registros intermedios como `EX/MEM` o `MEM/WB` hacia la entrada de la ALU.
-
 #### 10.2.2 Stalling
 
 Aunque el *forwarding* resuelve muchos casos, no elimina todas las esperas. En particular, después de una instrucción `lw`, el dato recién está disponible después de la etapa MEM.
