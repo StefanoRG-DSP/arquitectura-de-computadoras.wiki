@@ -280,126 +280,155 @@ $v0 = valor de retorno
 
 ---
 
-#### c. Desensamblaje MIPS sin resolver la dependencia
+### c. Desensamblaje MIPS sin resolver las dependencias
 
-Una traducción directa del código de alto nivel podría ser:
+Consideremos un procesador MIPS con un pipeline clásico de cinco etapas:
 
-```asm
+1. **IF (Instruction Fetch):** búsqueda de la instrucción.
+2. **ID (Instruction Decode):** decodificación y lectura de registros.
+3. **EX (Execute):** ejecución de la operación.
+4. **MEM (Memory Access):** acceso a memoria.
+5. **WB (Write Back):** escritura del resultado en el banco de registros.
+
+Inicialmente, supondremos que el procesador **no cuenta con forwarding**. Además, asumiremos que los registros pueden escribirse en WB y leerse en ID durante el mismo ciclo, siempre que la escritura ocurra antes de la lectura.
+
+Una traducción directa a ensamblador MIPS podría ser:
+
+```mips
 lw   $t0, 0($a0)      # x = A[0]
 add  $t2, $t0, $a3    # z = x + d
 sub  $t1, $a1, $a2    # y = b - c
-add  $v0, $t2, $t1    # $v0 = z + y
-add  $v0, $v0, $t4    # $v0 = z + y + e
+add  $v0, $t2, $t1    # v0 = z + y
+add  $v0, $v0, $t4    # v0 = z + y + e
 jr   $ra              # retornar
 ```
 
-El problema está en estas dos instrucciones consecutivas:
+Este código presenta varios **riesgos de datos de tipo RAW (Read After Write)**, porque algunas instrucciones necesitan utilizar resultados de instrucciones anteriores que todavía no han llegado a la etapa WB.
 
-```asm
-lw   $t0, 0($a0)      # produce $t0
-add  $t2, $t0, $a3    # consume $t0 inmediatamente
+Por ejemplo, la primera instrucción `add` necesita el registro `$t0`, cuyo valor es producido por la instrucción `lw`.
+
+### d. Visualización del problema
+
+Consideremos solamente las dos primeras instrucciones:
+
+```mips
+lw   $t0, 0($a0)
+add  $t2, $t0, $a3
 ```
 
-La instrucción `add` necesita el valor de `$t0`, pero ese valor recién está disponible después de la carga desde memoria. Por eso, esta versión puede generar una dependencia de datos.
+Su ejecución en el pipeline sería:
 
----
+| Instrucción | CC1 | CC2 | CC3 | CC4 | CC5 | CC6 |
+|-------------|-----|-----|-----|-----|-----|-----|
+| lw          | IF  | ID  | EX  | MEM | WB  |     |
+| add         |     | IF  | ID  | EX  | MEM | WB  |
 
-#### d. Visualización del problema en el pipeline
+La instrucción `add` intenta leer `$t0` en el ciclo 3 (ID), pero `lw` recién escribe ese registro en el ciclo 5 (WB).
 
-La secuencia problemática puede verse así:
+Por lo tanto, existe un riesgo RAW: `add` podría utilizar un valor anterior de `$t0` si el procesador no dispone de mecanismos que resuelvan automáticamente esta dependencia.
 
-```text
-Ciclo:       1     2     3     4     5     6
-lw $t0       IF    ID    EX    MEM   WB
-add $t2            IF    ID    EX    MEM   WB
-```
+Para evitarlo mediante instrucciones `nop`, debemos retrasar la etapa ID de `add` hasta que el dato esté disponible.
 
-La instrucción `add` intenta usar `$t0` demasiado pronto. El valor cargado por `lw` todavía no está disponible cuando `add` lo necesita.
+### e. Solución A: resolver sin reorganizar instrucciones
 
----
+Una primera alternativa consiste en insertar instrucciones `nop` (No Operation) para retrasar la ejecución de aquellas instrucciones que dependen de resultados anteriores.
 
-#### e. Solución A: resolver sin reorganizar instrucciones
+El código corregido sería:
 
-Si no se desea cambiar el orden de las instrucciones útiles, se puede insertar un `nop` entre la instrucción que produce el dato y la instrucción que lo consume.
-
-```asm
+```mips
 lw   $t0, 0($a0)      # x = A[0]
-nop                   # espera por dependencia de datos
+nop
+nop
 add  $t2, $t0, $a3    # z = x + d
 sub  $t1, $a1, $a2    # y = b - c
-add  $v0, $t2, $t1    # $v0 = z + y
-add  $v0, $v0, $t4    # $v0 = z + y + e
+nop
+nop
+add  $v0, $t2, $t1    # v0 = z + y
+nop
+nop
+add  $v0, $v0, $t4    # v0 = z + y + e
 jr   $ra              # retornar
 ```
 
-En esta versión, el `nop` introduce una burbuja en el pipeline:
+En esta versión se insertaron **seis instrucciones `nop`** para resolver las dependencias RAW.
 
-```text
-lw   ->   nop   ->   add
-```
+Para entender por qué se necesitan dos `nop` después de `lw`, observemos las primeras instrucciones del pipeline:
 
-El `nop` evita que `add` use `$t0` antes de tiempo. Esta solución es correcta, pero desperdicia un ciclo.
+| Instrucción | CC1 | CC2 | CC3 | CC4 | CC5 | CC6 | CC7 | CC8 |
+|-------------|-----|-----|-----|-----|-----|-----|-----|-----|
+| lw          | IF  | ID  | EX  | MEM | WB  |     |     |     |
+| nop         |     | IF  | ID  | EX  | MEM | WB  |     |     |
+| nop         |     |     | IF  | ID  | EX  | MEM | WB  |     |
+| add         |     |     |     | IF  | ID  | EX  | MEM | WB  |
 
-Visualmente:
+Ahora `add` llega a la etapa ID en el ciclo 5, precisamente cuando `lw` escribe el valor de `$t0` en WB.
 
-```text
-Ciclo:       1     2     3     4     5     6     7
-lw $t0       IF    ID    EX    MEM   WB
-nop                IF    ID    EX    MEM   WB
-add $t2                  IF    ID    EX    MEM   WB
-```
+Los otros cuatro `nop` permiten resolver las dependencias posteriores:
 
----
+- La instrucción `add $v0, $t2, $t1` debe esperar hasta que estén disponibles los valores de `$t2` y `$t1`.
+- La última instrucción `add $v0, $v0, $t4` debe esperar hasta que la instrucción anterior escriba el nuevo valor de `$v0`.
 
-#### f. Solución B: resolver reorganizando instrucciones
+Esta solución elimina los riesgos RAW mediante esperas explícitas, aunque incrementa el número de ciclos necesarios para ejecutar el programa.
 
-Una solución más eficiente consiste en mover una instrucción independiente entre `lw` y `add`.
+### f. Solución B: resolver reorganizando instrucciones
 
-En este caso, la instrucción:
+Una solución más eficiente consiste en reorganizar las instrucciones independientes para ocupar parte de los ciclos que, de otra manera, corresponderían a instrucciones `nop`.
 
-```asm
+Por ejemplo:
+
+```mips
 sub  $t1, $a1, $a2    # y = b - c
 ```
 
-no depende de `$t0`. Por lo tanto, puede colocarse entre `lw` y `add`.
+Esta instrucción no depende del valor producido por `lw`. Por lo tanto, podemos ejecutarla inmediatamente después de la carga sin modificar el resultado del programa.
 
-El código reorganizado queda así:
+El código reorganizado sería:
 
-```asm
+```mips
 lw   $t0, 0($a0)      # x = A[0]
 sub  $t1, $a1, $a2    # y = b - c
+nop
 add  $t2, $t0, $a3    # z = x + d
-add  $v0, $t2, $t1    # $v0 = z + y
-add  $v0, $v0, $t4    # $v0 = z + y + e
+nop
+nop
+add  $v0, $t2, $t1    # v0 = z + y
+nop
+nop
+add  $v0, $v0, $t4    # v0 = z + y + e
 jr   $ra              # retornar
 ```
 
-En esta versión, la instrucción `sub` ocupa el lugar donde antes estaba el `nop`:
+Visualicemos las primeras instrucciones:
 
-```text
-lw   ->   sub   ->   add
-```
+| Instrucción | CC1 | CC2 | CC3 | CC4 | CC5 | CC6 | CC7 | CC8 |
+|-------------|-----|-----|-----|-----|-----|-----|-----|-----|
+| lw          | IF  | ID  | EX  | MEM | WB  |     |     |     |
+| sub         |     | IF  | ID  | EX  | MEM | WB  |     |     |
+| nop         |     |     | IF  | ID  | EX  | MEM | WB  |     |
+| add         |     |     |     | IF  | ID  | EX  | MEM | WB  |
 
-Así, el procesador ejecuta una instrucción útil mientras el dato cargado por `lw` queda disponible.
+La instrucción `sub` permite aprovechar uno de los ciclos de espera entre `lw` y `add`.
 
-Visualmente:
+Sin embargo, todavía se necesita un `nop`, porque `add` debe esperar hasta el ciclo 5 para leer el valor actualizado de `$t0`.
 
-```text
-Ciclo:       1     2     3     4     5     6     7
-lw $t0       IF    ID    EX    MEM   WB
-sub $t1            IF    ID    EX    MEM   WB
-add $t2                  IF    ID    EX    MEM   WB
-```
+De este modo, se reduce la cantidad total de instrucciones `nop` de seis a cinco.
 
----
+Esta reorganización aprovecha una instrucción independiente para realizar una operación útil mientras se espera que el resultado de `lw` esté disponible.
 
-#### g. Comparación de las tres versiones
+Es importante señalar que **reorganizar instrucciones no significa ejecutarlas arbitrariamente**. El compilador debe preservar las dependencias de datos y garantizar que el resultado final del programa no cambie.
 
-| Versión | Código clave | ¿Resuelve la dependencia? | Costo |
-|---|---|---|---|
-| Sin resolver | `lw` seguido inmediatamente por `add` | No | Produce hazard |
-| Resuelta sin reorganizar | `lw`, `nop`, `add` | Sí | Pierde un ciclo |
-| Resuelta reorganizando | `lw`, `sub`, `add` | Sí | No desperdicia el ciclo |
+### g. Comparación de las soluciones
+
+| Versión | NOP insertados | ¿Resuelve los riesgos RAW? |
+|---------|----------------|----------------------------|
+| Sin resolver | 0 | No |
+| Solución A: sin reorganizar | 6 | Sí |
+| Solución B: reorganizando | 5 | Sí |
+
+La principal ventaja del reordenamiento es que el compilador puede aprovechar ciclos que inicialmente se perderían esperando resultados.
+
+Sin embargo, no siempre es posible eliminar todas las instrucciones `nop`, porque pueden no existir suficientes instrucciones independientes para ocupar los ciclos de espera.
+
 
 ---
 ### 10.2. **A nivel de procesador**: mecanismos de hardware como *forwarding* y *stalling*.
