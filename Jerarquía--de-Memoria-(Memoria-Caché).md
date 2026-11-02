@@ -18,51 +18,7 @@ La computadora no tiene forma de saber, _a priori_, a qué datos es más probabl
 
 * **Localidad espacial**: Si se accede a una posición de memoria una vez, es probable que el programa acceda a una ubicación de memoria cercana.
 
-Los programas que emplean buenas prácticas de localidad tienen menor tiempo de ejecución. Considera la siguiente función, la cual suma los elementos de un vector.
-
-```c
-int sumvec(int* v, int N)
-{
-  int i, sum = 0;
-
-  for(i = 0; i < N; i++)
-    sum += v[i];
-  return sum;
-}
-```
-
-Se escribe en a variable `sum` una vez en cada iteración; por lo tanto, la función presenta una buena localidad temporal con respecto a `sum`; sin embargo, dado que `sum` es escalar, la función carece de una localidad espacial para dicha variable. Por otro lado, los elementos del vector `v` se leen secuencialmente, uno tras otro, en el orden en que se almacenan en la memoria. Debido a esto, con respecto al arreglo `v`, tiene buena localidad espacial, pero pobre localidad temporal. 
-
-Las lecturas secuenciales son importantes en los programas que hacen referencias a arreglos. Por ejemplo, considere la función `sumarrayitems`, que suma los elementos de un arreglo bidimensional.
-
-```c
-int sumarrayitems(int **a, int M, int N)
-{
-    int i, j, sum = 0;
-
-    for (i = 0; i < M; i++)
-        for (j = 0; j < N; j++)
-            sum += a[i][j];
-    return sum;
-}
-```
-
-Suponga que los elementos del arreglo bidimensional `a` están **escritos** en memoria fila por fila (_row-major_). Para este caso la forma en como se leen los datos tiene un buen impacto en la localidad espacial, pues el doble bucle **lee** los elementos fila por fila (_row-view_). Digamos que se realiza un cambio mínimo, y en lugar de leer el arreglo fila por fila, se hace columna por columna (_column-view_).
-
-```c
-int sumarrayitems(int **a, int M, int N)
-{
-    int i, j, sum = 0;
-
-    for (j = 0; j < N; j++)
-        for (i = 0; i < M; i++)
-            sum += a[i][j];
-    return sum;
-}
-```
-
-El resultado numérico en la variable `sum` será el mismo, pero debido a que la lectura de los elementos se realiza de una forma que no se corresponde con la forma en que están escritos, la función tendrá un mayor tiempo de ejecución.
-
+Los programas que emplean buenas prácticas de localidad tienen menor tiempo de ejecución.
 Reglas simples para evaluar cualitativamente la localidad en un programa:
 * Los programas que acceden repetidamente a la mismas variables disfrutan de una buena localidad temporal.
 * Para programas con bucles que incluyan matrices multidimensionales secuenciales, cuanto más pequeño sea el salto secuencial, mejor será la localidad espacial. Los programas con saltos grandes alrededor de la memoria presentan una localidad espacial pobre.
