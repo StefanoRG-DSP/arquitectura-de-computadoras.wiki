@@ -994,11 +994,13 @@ from multiprocessing import Pool, cpu_count
 from itertools import repeat
 
 # Matriz - Vector
+
 def matvec_python(mat, vec, out):
-    for j in range(len(vec)):
+    for j in range(len(mat)):
         acc = 0
+        row = mat[j]
         for i in range(len(vec)):
-            acc += mat[j, i] * vec[i]
+            acc += row[i] * vec[i]
         out[j] = acc
 
 # vector - vector - para ser usado por multiprocessing
