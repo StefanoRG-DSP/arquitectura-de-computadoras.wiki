@@ -284,6 +284,158 @@ Desventaja:
 ```text
 la transferencia completa puede tardar más que en burst
 ```
+
+
+import selectors
+import subprocess
+from evdev import InputDevice, list_devices, ecodes
+
+
+def propiedades_udev(ruta):
+    r = subprocess.run(
+        ["udevadm", "info", "--query=property", f"--name={ruta}"],
+        capture_output=True, text=True, check=False
+    )
+    return dict(
+        line.split("=", 1)
+        for line in r.stdout.splitlines()
+        if "=" in line
+    )
+
+
+def tipo_dispositivo(dev, props):
+    teclas = dev.capabilities().get(ecodes.EV_KEY, [])
+
+    teclado = props.get("ID_INPUT_KEYBOARD") == "1" or (
+        ecodes.KEY_A in teclas and ecodes.KEY_SPACE in teclas
+    )
+
+    raton = (
+        props.get("ID_INPUT_MOUSE") == "1"
+        or props.get("ID_INPUT_TOUCHPAD") == "1"
+        or ecodes.BTN_LEFT in teclas
+    )
+
+    if teclado and raton:
+        return "TECLADO/MOUSE"
+    if teclado:
+        return "TECLADO"
+    if raton:
+        return "MOUSE/TOUCHPAD"
+    return None
+
+
+def nombre_codigo(ev):
+    return ecodes.bytype.get(ev.type, {}).get(
+        ev.code, str(ev.code)
+    )
+
+
+def main():
+    selector = selectors.DefaultSelector()
+    dispositivos = []
+
+    for ruta in list_devices():
+        try:
+            dev = InputDevice(ruta)
+            props = propiedades_udev(ruta)
+            tipo = tipo_dispositivo(dev, props)
+
+            if not tipo:
+                dev.close()
+                continue
+
+            fabricante = (
+                props.get("ID_VENDOR_FROM_DATABASE")
+                or props.get("ID_VENDOR", "No disponible")
+            )
+            modelo = (
+                props.get("ID_MODEL_FROM_DATABASE")
+                or props.get("ID_MODEL")
+                or dev.name
+            )
+
+            print(f"\n[{tipo}] {dev.path}")
+            print(f"  Nombre: {dev.name}")
+            print(f"  Fabricante: {fabricante}")
+            print(f"  Modelo: {modelo}")
+            print(f"  VID: {dev.info.vendor:04x}")
+            print(f"  PID: {dev.info.product:04x}")
+            print(f"  Bus: {dev.info.bustype:04x}")
+
+            selector.register(dev, selectors.EVENT_READ, tipo)
+            dispositivos.append(dev)
+
+        except OSError as exc:
+            print(f"No se pudo abrir {ruta}: {exc}")
+
+    if not dispositivos:
+        print("No se encontraron dispositivos accesibles.")
+        return
+
+    print("\n=== EVENTOS EN TIEMPO REAL ===")
+    print("Presiona Ctrl+C para terminar.\n")
+
+    try:
+        while True:
+            for key, _ in selector.select():
+                dev = key.fileobj
+                tipo = key.data
+
+                try:
+                    eventos = dev.read()
+                except BlockingIOError:
+                    continue
+
+                for ev in eventos:
+                    if ev.type == ecodes.EV_KEY:
+                        accion = {
+                            0: "RELEASE",
+                            1: "PRESS",
+                            2: "REPEAT"
+                        }.get(ev.value, str(ev.value))
+
+                        print(
+                            f"[{dev.path}] [{tipo}] "
+                            f"{accion} {nombre_codigo(ev)}",
+                            flush=True
+                        )
+
+                    elif ev.type == ecodes.EV_REL:
+                        print(
+                            f"[{dev.path}] [{tipo}] "
+                            f"REL {nombre_codigo(ev)} = {ev.value}",
+                            flush=True
+                        )
+
+                    elif (
+                        ev.type == ecodes.EV_ABS
+                        and ev.code in {
+                            ecodes.ABS_X,
+                            ecodes.ABS_Y,
+                            ecodes.ABS_MT_POSITION_X,
+                            ecodes.ABS_MT_POSITION_Y
+                        }
+                    ):
+                        print(
+                            f"[{dev.path}] [{tipo}] "
+                            f"ABS {nombre_codigo(ev)} = {ev.value}",
+                            flush=True
+                        )
+
+    except KeyboardInterrupt:
+        print("\nFinalizado.")
+
+    finally:
+        selector.close()
+        for dev in dispositivos:
+            dev.close()
+
+
+if __name__ == "__main__":
+    main()
+
+
 # 2. Ejercicios de cálculo
 
 ## 2.1 Fórmulas útiles
