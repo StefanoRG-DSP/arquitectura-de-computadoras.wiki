@@ -285,7 +285,20 @@ Desventaja:
 la transferencia completa puede tardar más que en burst
 ```
 
+# Identificación de mouse y teclado en Ubuntu
 
+Este programa muestra fabricante, modelo, VID/PID y eventos de entrada en tiempo real.
+
+## Instalación
+
+```bash
+sudo apt update
+sudo apt install python3-evdev
+```
+
+## Código Python
+
+```python
 import selectors
 import subprocess
 from evdev import InputDevice, list_devices, ecodes
@@ -294,7 +307,9 @@ from evdev import InputDevice, list_devices, ecodes
 def propiedades_udev(ruta):
     r = subprocess.run(
         ["udevadm", "info", "--query=property", f"--name={ruta}"],
-        capture_output=True, text=True, check=False
+        capture_output=True,
+        text=True,
+        check=False
     )
     return dict(
         line.split("=", 1)
@@ -309,7 +324,6 @@ def tipo_dispositivo(dev, props):
     teclado = props.get("ID_INPUT_KEYBOARD") == "1" or (
         ecodes.KEY_A in teclas and ecodes.KEY_SPACE in teclas
     )
-
     raton = (
         props.get("ID_INPUT_MOUSE") == "1"
         or props.get("ID_INPUT_TOUCHPAD") == "1"
@@ -326,9 +340,7 @@ def tipo_dispositivo(dev, props):
 
 
 def nombre_codigo(ev):
-    return ecodes.bytype.get(ev.type, {}).get(
-        ev.code, str(ev.code)
-    )
+    return ecodes.bytype.get(ev.type, {}).get(ev.code, str(ev.code))
 
 
 def main():
@@ -356,12 +368,12 @@ def main():
             )
 
             print(f"\n[{tipo}] {dev.path}")
-            print(f"  Nombre: {dev.name}")
-            print(f"  Fabricante: {fabricante}")
-            print(f"  Modelo: {modelo}")
-            print(f"  VID: {dev.info.vendor:04x}")
-            print(f"  PID: {dev.info.product:04x}")
-            print(f"  Bus: {dev.info.bustype:04x}")
+            print(f"Nombre: {dev.name}")
+            print(f"Fabricante: {fabricante}")
+            print(f"Modelo: {modelo}")
+            print(f"VID: {dev.info.vendor:04x}")
+            print(f"PID: {dev.info.product:04x}")
+            print(f"Bus: {dev.info.bustype:04x}")
 
             selector.register(dev, selectors.EVENT_READ, tipo)
             dispositivos.append(dev)
@@ -371,6 +383,7 @@ def main():
 
     if not dispositivos:
         print("No se encontraron dispositivos accesibles.")
+        selector.close()
         return
 
     print("\n=== EVENTOS EN TIEMPO REAL ===")
@@ -394,7 +407,6 @@ def main():
                             1: "PRESS",
                             2: "REPEAT"
                         }.get(ev.value, str(ev.value))
-
                         print(
                             f"[{dev.path}] [{tipo}] "
                             f"{accion} {nombre_codigo(ev)}",
@@ -408,15 +420,12 @@ def main():
                             flush=True
                         )
 
-                    elif (
-                        ev.type == ecodes.EV_ABS
-                        and ev.code in {
-                            ecodes.ABS_X,
-                            ecodes.ABS_Y,
-                            ecodes.ABS_MT_POSITION_X,
-                            ecodes.ABS_MT_POSITION_Y
-                        }
-                    ):
+                    elif ev.type == ecodes.EV_ABS and ev.code in {
+                        ecodes.ABS_X,
+                        ecodes.ABS_Y,
+                        ecodes.ABS_MT_POSITION_X,
+                        ecodes.ABS_MT_POSITION_Y
+                    }:
                         print(
                             f"[{dev.path}] [{tipo}] "
                             f"ABS {nombre_codigo(ev)} = {ev.value}",
@@ -425,7 +434,6 @@ def main():
 
     except KeyboardInterrupt:
         print("\nFinalizado.")
-
     finally:
         selector.close()
         for dev in dispositivos:
@@ -434,6 +442,15 @@ def main():
 
 if __name__ == "__main__":
     main()
+```
+
+## Ejecución
+
+Guarda el código Python como `dispositivos.py` y ejecuta:
+
+```bash
+sudo /usr/bin/python3 dispositivos.py
+```
 
 
 # 2. Ejercicios de cálculo
