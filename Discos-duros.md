@@ -106,16 +106,13 @@ os.fsync(f.fileno())         # Solicita sincronizar los datos del archivo.
 
 En una lectura, obtener una velocidad extraordinariamente alta puede indicar que parte o la totalidad de los datos ya estaban en la memoria RAM. Por eso se distinguirán:
 
-- **Lectura con caché potencialmente fría:** se solicita al sistema operativo descartar páginas del archivo antes de medir. En Linux se puede usar `os.posix_fadvise(..., POSIX_FADV_DONTNEED)`, cuando está disponible. **Es una sugerencia, no una garantía**.
 - **Lectura con caché potencialmente caliente:** se vuelve a leer el mismo archivo inmediatamente después. Es más probable que las páginas estén en RAM.
 
-No se usará `sudo`, no se modificará `/proc/sys/vm/drop_caches` y no se asumirán permisos especiales.
 
 ## 7. Preparación y reglas de las pruebas
 
 ### Requisitos
 
-- Python 3.8 o posterior (recomendado: una versión reciente).
 - Una carpeta **local** de pruebas, no sincronizada con Google Drive, OneDrive o Dropbox.
 - Al menos **4 GiB de espacio libre** para ejecutar todas las secciones sin borrar los archivos entre pruebas.
 - Cerrar programas que generen mucha E/S y, cuando corresponda, comprobar si se está trabajando sobre HDD, SSD, almacenamiento de red o un entorno virtualizado.
@@ -146,8 +143,6 @@ Guardar cada bloque de código de las secciones 8 a 13 en un archivo `.py` con e
 ## 8. Experimento base: escritura secuencial
 
 **Objetivo:** escribir 512 MiB en bloques de 4 MiB y medir el tiempo incluyendo `flush()` y `fsync()`.
-
-Guardar como `08_escritura_secuencial.py`:
 
 ```python
 import os
@@ -184,13 +179,11 @@ Ejecutar:
 python3 08_escritura_secuencial.py
 ```
 
-**Interpretación:** la métrica describe el rendimiento de esta secuencia de escritura y sincronización, no exclusivamente el ancho de banda físico del dispositivo. En sistemas de archivos comprimidos o con deduplicación, el contenido repetido puede alterar los resultados.
+La métrica describe el rendimiento de esta secuencia de escritura y sincronización, no exclusivamente el ancho de banda físico del dispositivo. En sistemas de archivos comprimidos o con deduplicación, el contenido repetido puede alterar los resultados.
 
 ## 9. Efecto del tamaño de bloque
 
 **Objetivo:** escribir 512 MiB con bloques de 4, 16, 64, 256, 1024 y 4096 KiB. Cada configuración se evalúa tres veces; el orden se mezcla en cada ronda y se informa la **mediana** de la velocidad.
-
-Guardar como `09_tamano_bloque.py`:
 
 ```python
 import os
@@ -248,15 +241,11 @@ Ejecutar:
 python3 09_tamano_bloque.py
 ```
 
-**Preguntas:** ¿mejora el rendimiento al pasar de 4 a 64 KiB? ¿Se mantiene la mejora con bloques de 1 o 4 MiB? ¿Qué tan distintos son los resultados entre rondas?
-
-> No debe concluirse que el bloque con la mayor velocidad en una prueba es el óptimo universal: los resultados dependen del sistema y presentan variabilidad. La mezcla del orden reduce un sesgo, pero no elimina los efectos de caché, temperatura ni escritura diferida.
+¿Mejora el rendimiento al pasar de 4 a 64 KiB? ¿Se mantiene la mejora con bloques de 1 o 4 MiB? ¿Qué tan distintos son los resultados entre rondas?
 
 ## 10. Lectura secuencial: efecto de la caché
 
 **Objetivo:** leer un archivo de 512 MiB con bloques de 4 MiB y comparar dos lecturas consecutivas. En Linux se intentará descartar previamente las páginas del archivo de la caché mediante una **sugerencia** (`POSIX_FADV_DONTNEED`).
-
-Guardar como `10_lectura_secuencial.py`:
 
 ```python
 import os
@@ -264,48 +253,41 @@ import time
 
 ARCHIVO = "archivo_lectura.bin"
 MIB = 1024 ** 2
-TAM_TOTAL_MIB = 512
-BLOQUE_MIB = 4
-TOTAL_BYTES = TAM_TOTAL_MIB * MIB
+TAM_TOTAL = 512 * MIB
+TAM_BLOQUE = 4 * MIB
 
-# Crear el archivo si no existe o si tiene un tamaño distinto.
-if not os.path.exists(ARCHIVO) or os.path.getsize(ARCHIVO) != TOTAL_BYTES:
-    bloque = b"2" * (BLOQUE_MIB * MIB)
+# Crear archivo de 512 MiB si es necesario
+if not os.path.exists(ARCHIVO) or os.path.getsize(ARCHIVO) != TAM_TOTAL:
+    bloque = b"2" * TAM_BLOQUE
+
     with open(ARCHIVO, "wb") as f:
-        for _ in range(TAM_TOTAL_MIB // BLOQUE_MIB):
+        for _ in range(TAM_TOTAL // TAM_BLOQUE):
             f.write(bloque)
         f.flush()
         os.fsync(f.fileno())
-    print("Archivo de lectura preparado.")
 
+# Función para medir la lectura
 def leer_archivo():
-    bytes_leidos = 0
     inicio = time.perf_counter()
+    bytes_leidos = 0
+
     with open(ARCHIVO, "rb") as f:
-        while True:
-            datos = f.read(BLOQUE_MIB * MIB)
-            if not datos:
-                break
+        while datos := f.read(TAM_BLOQUE):
             bytes_leidos += len(datos)
+
     tiempo = time.perf_counter() - inicio
-    assert bytes_leidos == TOTAL_BYTES
-    return tiempo, (bytes_leidos / MIB) / tiempo
+    velocidad = (bytes_leidos / MIB) / tiempo
 
-# Se solicita descartar páginas limpias del archivo (Linux/POSIX).
-# No se asegura que el sistema operativo cumpla la sugerencia.
-if hasattr(os, "posix_fadvise") and hasattr(os, "POSIX_FADV_DONTNEED"):
-    try:
-        with open(ARCHIVO, "rb", buffering=0) as f:
-            os.posix_fadvise(f.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
-        print("Se solicitó descartar el archivo de la caché de páginas.")
-    except OSError as e:
-        print(f"No se pudo solicitar el descarte de caché: {e}")
-else:
-    print("POSIX_FADV_DONTNEED no está disponible en este sistema.")
+    return tiempo, velocidad
 
-for intento in range(1, 3):
+# Solicitar al sistema operativo descartar la caché del archivo
+with open(ARCHIVO, "rb") as f:
+    os.posix_fadvise(f.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
+
+# Realizar dos lecturas consecutivas
+for i in range(2):
     tiempo, velocidad = leer_archivo()
-    print(f"Lectura {intento}: {tiempo:.4f} s | {velocidad:.2f} MiB/s")
+    print(f"Lectura {i+1}: {tiempo:.4f} s | {velocidad:.2f} MiB/s")
 ```
 
 Ejecutar:
@@ -314,7 +296,6 @@ Ejecutar:
 python3 10_lectura_secuencial.py
 ```
 
-**Interpretación:** una segunda lectura más rápida es compatible con una mayor presencia de datos en la caché de páginas. Sin embargo, la primera lectura **no está garantizada como fría**, incluso si se aceptó `POSIX_FADV_DONTNEED`. Tampoco se puede deducir el rendimiento físico del SSD o HDD exclusivamente a partir de estos tiempos.
 
 ## 11. Un archivo grande frente a muchos archivos pequeños
 
@@ -327,8 +308,6 @@ Se realizarán dos comparaciones **separadas**:
 
 1. **Sin `fsync()`:** muestra el costo observable de crear, abrir, escribir y cerrar un archivo frente a muchos archivos. En este modo el sistema operativo puede diferir parte de la escritura al dispositivo.
 2. **Con `fsync()` por archivo:** solicita sincronizar cada archivo antes de cerrarlo; así, el caso pequeño realiza **4096 llamadas a `fsync()`** y el grande, **una**. La diferencia medida incluye deliberadamente el costo de sincronización.
-
-> Estas dos comparaciones no miden lo mismo. En particular, no se debe atribuir a la cantidad de archivos toda la diferencia de la segunda comparación.
 
 Guardar como `11_archivo_grande_vs_pequenos.py`:
 
@@ -399,7 +378,7 @@ Ejecutar:
 python3 11_archivo_grande_vs_pequenos.py
 ```
 
-**Interpretación:** la primera comparación permite observar los costos de operaciones de archivos y metadatos, aunque sigue estando influida por la caché. En la segunda, el trabajo incluye 4096 sincronizaciones frente a una, por lo que el costo adicional de `fsync()` forma parte del fenómeno estudiado. Para un análisis estadístico más completo, repetir y alternar el orden de los dos casos.
+La primera comparación permite observar los costos de operaciones de archivos y metadatos, aunque sigue estando influida por la caché. En la segunda, el trabajo incluye 4096 sincronizaciones frente a una, por lo que el costo adicional de `fsync()` forma parte del fenómeno estudiado. Para un análisis estadístico más completo, repetir y alternar el orden de los dos casos.
 
 ## 12. Lectura secuencial frente a lectura aleatoria de bloques pequeños
 
@@ -482,7 +461,7 @@ Ejecutar:
 python3 12_lectura_aleatoria.py
 ```
 
-**Interpretación:** el valor de MiB/s es **velocidad efectiva de la aplicación** y el de IOPS se basa en las llamadas de lectura que ejecuta Python; no son IOPS físicas verificadas en el disco. La diferencia entre patrones puede ser pequeña cuando ambos se atienden principalmente desde RAM. Además, las posiciones aleatorias pueden repetirse; por tanto, los 195.3125 MiB son bytes **solicitados**, no necesariamente bytes distintos del archivo. Para comparar rendimiento de disco sin caché se necesitan técnicas adicionales (por ejemplo, E/S directa con restricciones de alineación y medición del dispositivo), que quedan fuera de esta introducción.
+El valor de MiB/s es **velocidad efectiva de la aplicación** y el de IOPS se basa en las llamadas de lectura que ejecuta Python; no son IOPS físicas verificadas en el disco. La diferencia entre patrones puede ser pequeña cuando ambos se atienden principalmente desde RAM. Además, las posiciones aleatorias pueden repetirse; por tanto, los 195.3125 MiB son bytes **solicitados**, no necesariamente bytes distintos del archivo. Para comparar rendimiento de disco sin caché se necesitan técnicas adicionales (por ejemplo, E/S directa con restricciones de alineación y medición del dispositivo), que quedan fuera de esta introducción.
 
 ## 13. Medición repetida y variabilidad
 
@@ -532,30 +511,6 @@ Ejecutar:
 ```bash
 python3 13_medicion_repetida.py
 ```
-
-## 14. Análisis de resultados
-
-Registrar los resultados en una tabla y responder:
-
-1. **Escritura secuencial:** ¿qué tiempo y velocidad se obtuvieron para 512 MiB? ¿Se incluyó `fsync()`?
-2. **Tamaño de bloque:** ¿cómo evolucionó la mediana de la velocidad desde 4 KiB hasta 4096 KiB? ¿Hubo un punto a partir del cual dejó de mejorar?
-3. **Lectura secuencial:** ¿cuánto cambiaron los tiempos entre la primera y la segunda lectura? ¿Qué sugiere eso sobre la caché?
-4. **Archivos grandes y pequeños:** ¿cuál fue la relación de tiempos **sin `fsync()`**? ¿Cómo cambió al sincronizar cada archivo? Explicar por qué no se debe confundir ambos resultados.
-5. **Patrón de lectura:** para 50 000 lecturas de 4 KiB, ¿cuáles fueron los MiB/s, las IOPS y la latencia media observada en cada patrón? ¿Es válido llamarlas IOPS del dispositivo físico?
-6. **Repeticiones:** ¿en qué medida difirieron la media y la mediana? ¿Qué causas podrían explicar la variabilidad?
-
-### Información mínima que debe acompañar el informe
-
-| Campo | Ejemplo de registro |
-|---|---|
-| Sistema operativo | Ubuntu, versión y kernel |
-| Python | Versión obtenida con `python3 --version` |
-| Almacenamiento | HDD, SSD SATA, SSD NVMe o virtualizado |
-| Sistema de archivos | ext4, NTFS, overlayfs, etc. |
-| Memoria RAM | Capacidad del equipo |
-| Condición de caché | Primera/segunda lectura; sugerencia de descarte o calentamiento |
-| Sincronización | Con o sin `fsync()` |
-| Repeticiones | Número de rondas o intentos |
 
 En Linux se puede obtener información orientativa mediante:
 
